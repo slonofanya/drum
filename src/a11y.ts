@@ -101,7 +101,9 @@ function labelContent(main: HTMLElement): void {
   // Текст кнопки змінюється («Текст»/«Сітка»), aria-pressed лише дублює.
   for (const b of $$('.grid-head button[aria-pressed]', main)) b.removeAttribute('aria-pressed');
   for (const c of $$('.step-grid .cell', main)) {
+    // aria-label не дозволений на generic span, тому кожна клітинка отримує роль рядка таблиці.
     if (c.classList.contains('head')) { setAttr(c, 'role', 'columnheader'); continue; }
+    setAttr(c, 'role', 'cell');
     if (!c.getAttribute('aria-label')) setAttr(c, 'aria-label', c.getAttribute('title') || 'пауза');
   }
   for (const th of $$('table th', main)) if (!th.hasAttribute('scope')) th.setAttribute('scope', 'col');
