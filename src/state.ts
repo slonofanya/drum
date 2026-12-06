@@ -1,4 +1,5 @@
 import { section } from './content';
+import { clampBpm } from './validate';
 
 export interface Song { id: string; title: string; artist: string; bpm: string | number; status: string; notes: string }
 export interface Material { id: string; name: string; type: string; link: string; notes: string }
@@ -9,6 +10,7 @@ export interface State {
   songs: Song[];
   materials: Material[];
   diary: DiaryEntry[];
+  metroBpm?: number;
 }
 
 const KEY = 'drum:v1';
@@ -65,8 +67,7 @@ const subs = new Set<() => void>();
 export const getState = (): State => state;
 export const subscribe = (fn: () => void): void => { subs.add(fn); };
 
-export function update(fn: (s: State) => void): void {
-  fn(state);
+function persist(): void {
   const raw = JSON.stringify(state);
   memory = raw;
   if (storageOk) {
@@ -76,8 +77,24 @@ export function update(fn: (s: State) => void): void {
       storageOk = false;
     }
   }
+}
+
+export function update(fn: (s: State) => void): void {
+  fn(state);
+  persist();
   subs.forEach((f) => f());
 }
 
 // Перше завантаження: зберегти seed одразу.
 if (storageOk && !localStorage.getItem(KEY)) update(() => {});
+
+export function getMetroBpm(): number {
+  const n = state.metroBpm;
+  return typeof n === 'number' && Number.isFinite(n) ? clampBpm(n) : 80;
+}
+
+/** Тихе збереження: без повідомлення підписникам, щоб зміна темпу не перемальовувала таблиці щоденника й пісень. */
+export function saveMetroBpm(n: number): void {
+  state.metroBpm = n;
+  persist();
+}
