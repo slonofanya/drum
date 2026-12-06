@@ -72,12 +72,13 @@ function setupBanner(main: HTMLElement): void {
 }
 
 function setupMetronome(): void {
-  // Текст «Старт»/«Стоп» змінюється, тому aria-pressed дублює стан. Лишаємо один спосіб.
+  // Текст «Старт»/«Стоп» змінюється, тому aria-pressed дублює стан, а aria-label з PR #2
+  // («Запустити/Зупинити метроном») не містить видимого тексту (WCAG 2.5.3). Ім'я кнопки = видимий текст.
   const go = $('.metro .btn.primary');
   if (!go) return;
-  const strip = () => go.removeAttribute('aria-pressed');
+  const strip = () => { go.removeAttribute('aria-pressed'); go.removeAttribute('aria-label'); };
   strip();
-  new MutationObserver(strip).observe(go, { attributes: true, attributeFilter: ['aria-pressed'] });
+  new MutationObserver(strip).observe(go, { attributes: true, attributeFilter: ['aria-pressed', 'aria-label'] });
 }
 
 function setupTheme(): void {
