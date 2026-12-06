@@ -6,6 +6,16 @@ const AC: Ctor | undefined =
 
 export const metronomeSupported = !!AC;
 
+/** Tap-tempo: серія з останніх 4 тапів; пауза > 2 с починає нову серію. */
+export function tapTempo(times: number[], now: number): { times: number[]; bpm: number | null } {
+  const last = times[times.length - 1];
+  if (last === undefined || now - last > 2000) return { times: [now], bpm: null };
+  const t = [...times, now].slice(-4);
+  const avg = (t[t.length - 1] - t[0]) / (t.length - 1);
+  if (!(avg > 0)) return { times: t, bpm: null };
+  return { times: t, bpm: clampBpm(Math.round(60000 / avg)) };
+}
+
 export class Metronome {
   bpm = 80;
   running = false;

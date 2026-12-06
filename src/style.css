@@ -85,6 +85,7 @@ input[type='text'], input[type='date'], input[type='number'], select { font: inh
 .metro { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; background: var(--card); border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; justify-content: center; padding: .5rem; }
 .metro input[type='number'] { width: 5rem; text-align: center; }
 .metro input[type='range'] { flex: 1 1 8rem; min-width: 6rem; max-width: 16rem; min-height: 44px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .pulse { width: 14px; height: 14px; border-radius: 50%; background: var(--line); }
 .pulse.on { animation: pulse .2s; }
 @keyframes pulse { from { background: var(--accent); transform: scale(1.4); } to { background: var(--line); transform: scale(1); } }
