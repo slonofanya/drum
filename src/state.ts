@@ -1,0 +1,83 @@
+import { section } from './content';
+
+export interface Song { id: string; title: string; artist: string; bpm: string | number; status: string; notes: string }
+export interface Material { id: string; name: string; type: string; link: string; notes: string }
+export interface DiaryEntry { id: string; date: string; item: string; bpm: string; minutes: string; notes: string }
+export interface State {
+  v: 1;
+  lessons: Record<string, boolean>;
+  songs: Song[];
+  materials: Material[];
+  diary: DiaryEntry[];
+}
+
+const KEY = 'drum:v1';
+let memory: string | null = null;
+export let storageOk = probe();
+
+function probe(): boolean {
+  try {
+    const k = 'drum:probe';
+    localStorage.setItem(k, '1');
+    localStorage.removeItem(k);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export const newId = (): string => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+
+function defaults(): State {
+  const t = section('songs').blocks.find((b) => b.type === 'table');
+  const rows = t && t.type === 'table' ? t.rows : [];
+  return {
+    v: 1,
+    lessons: {},
+    songs: rows.map((r) => ({ id: newId(), title: r[0], artist: r[1], bpm: r[2].replace(/\\/g, ''), status: r[3], notes: r[4] })),
+    materials: [],
+    diary: [],
+  };
+}
+
+function valid(s: unknown): s is State {
+  const o = s as State;
+  return !!o && typeof o === 'object' && o.v === 1 && !!o.lessons && typeof o.lessons === 'object' &&
+    Array.isArray(o.songs) && Array.isArray(o.materials) && Array.isArray(o.diary);
+}
+
+function load(): State {
+  try {
+    const raw = storageOk ? localStorage.getItem(KEY) : memory;
+    if (raw) {
+      const p = JSON.parse(raw);
+      if (valid(p)) return p;
+    }
+  } catch {
+    /* пошкоджені дані: починаємо з нуля */
+  }
+  return defaults();
+}
+
+let state = load();
+const subs = new Set<() => void>();
+
+export const getState = (): State => state;
+export const subscribe = (fn: () => void): void => { subs.add(fn); };
+
+export function update(fn: (s: State) => void): void {
+  fn(state);
+  const raw = JSON.stringify(state);
+  memory = raw;
+  if (storageOk) {
+    try {
+      localStorage.setItem(KEY, raw);
+    } catch {
+      storageOk = false;
+    }
+  }
+  subs.forEach((f) => f());
+}
+
+// Перше завантаження: зберегти seed одразу.
+if (storageOk && !localStorage.getItem(KEY)) update(() => {});

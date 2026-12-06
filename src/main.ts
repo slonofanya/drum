@@ -1,0 +1,24 @@
+import './style.css';
+import { h } from './dom';
+import { book, section } from './content';
+import { renderBlocks } from './ui/blocks';
+import { banner, header, metronomeBar } from './ui/chrome';
+import { course } from './ui/course';
+import { rhythms } from './ui/rhythms';
+import { songs, materials } from './ui/lists';
+import { diary } from './ui/diary';
+
+function plain(id: string): HTMLElement {
+  const s = section(id);
+  return h('section', { id, 'aria-labelledby': `h-${id}` }, h('h2', { id: `h-${id}` }, s.title), ...renderBlocks(s.blocks));
+}
+
+const app = document.getElementById('app')!;
+app.append(
+  header(),
+  banner(),
+  h('main', { id: 'top' },
+    h('div', { class: 'title' }, h('h1', {}, book.title), h('p', { class: 'byline' }, book.byline)),
+    plain('howto'), plain('basics'), course(), rhythms(), songs(), materials(), diary(), plain('sources')),
+  metronomeBar(),
+);
