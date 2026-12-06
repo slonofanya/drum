@@ -1,4 +1,5 @@
 import { section } from './content';
+import { clampBpm } from './validate';
 
 export interface Song { id: string; title: string; artist: string; bpm: string | number; status: string; notes: string }
 export interface Material { id: string; name: string; type: string; link: string; notes: string }
@@ -9,6 +10,7 @@ export interface State {
   songs: Song[];
   materials: Material[];
   diary: DiaryEntry[];
+  metroBpm?: number;
 }
 
 const KEY = 'drum:v1';
@@ -81,3 +83,12 @@ export function update(fn: (s: State) => void): void {
 
 // Перше завантаження: зберегти seed одразу.
 if (storageOk && !localStorage.getItem(KEY)) update(() => {});
+
+export function getMetroBpm(): number {
+  const n = state.metroBpm;
+  return typeof n === 'number' && Number.isFinite(n) ? clampBpm(n) : 80;
+}
+
+export function saveMetroBpm(n: number): void {
+  update((s) => { s.metroBpm = n; });
+}
