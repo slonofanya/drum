@@ -3,6 +3,7 @@ import { section } from '../content';
 import { getState, update, subscribe, newId } from '../state';
 import { parseBpm, parseMinutes, today } from '../validate';
 import { tableEl } from './blocks';
+import { diaryIoControls } from './diaryio';
 
 export function diary(): HTMLElement {
   const s = section('diary');
@@ -58,5 +59,5 @@ export function diary(): HTMLElement {
   subscribe(paint);
   paint();
 
-  return h('section', { id: 'diary', 'aria-labelledby': 'h-diary' }, h('h2', { id: 'h-diary' }, s.title), list, form);
+  return h('section', { id: 'diary', 'aria-labelledby': 'h-diary' }, h('h2', { id: 'h-diary' }, s.title), list, form, diaryIoControls());
 }

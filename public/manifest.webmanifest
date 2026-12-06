@@ -1,0 +1,16 @@
+{
+  "id": "/drum/",
+  "name": "Барабанна книжечка",
+  "short_name": "Книжечка",
+  "lang": "uk",
+  "dir": "ltr",
+  "start_url": "/drum/",
+  "scope": "/drum/",
+  "display": "standalone",
+  "theme_color": "#b3261e",
+  "background_color": "#fafaf7",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "icon-maskable.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
+  ]
+}

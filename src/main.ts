@@ -25,3 +25,10 @@ app.append(
   metronomeBar(),
 );
 initA11y();
+
+if ('serviceWorker' in navigator && import.meta.env.PROD) {
+  window.addEventListener('load', () => {
+    const base = import.meta.env.BASE_URL;
+    navigator.serviceWorker.register(`${base}sw.js`, { scope: base }).catch((e) => console.warn('sw', e));
+  });
+}
