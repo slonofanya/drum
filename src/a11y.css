@@ -1,0 +1,30 @@
+/* a11y: перекриття змінних контрасту (WCAG AA) і допоміжні стилі. Підключається після style.css. */
+:root { --rest: #6b6b64; --ui-line: #85857d; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) { --rest: #8f8f87; --ui-line: #85857d; }
+}
+:root[data-theme='dark'] { --rest: #8f8f87; --ui-line: #85857d; }
+
+html { scroll-padding-bottom: 8rem; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+.skip-link { position: absolute; left: .5rem; top: -4rem; z-index: 100; padding: .6rem 1rem; border-radius: 8px;
+  background: var(--card); color: var(--fg); border: 2px solid var(--fg); font-weight: 700; }
+.skip-link:focus { top: .5rem; }
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible,
+textarea:focus-visible, summary:focus-visible, [tabindex]:focus-visible {
+  outline: 3px solid var(--link); outline-offset: 2px; box-shadow: 0 0 0 5px var(--bg);
+}
+.table-wrap :focus-visible, .grid-body :focus-visible, .top nav :focus-visible { outline-offset: -3px; box-shadow: none; }
+main:focus, main:focus-visible, h2:focus, h2:focus-visible { outline: none; box-shadow: none; }
+
+/* Межі інтерактивних елементів ≥ 3:1 */
+.btn, input[type='text'], input[type='date'], input[type='number'], select { border-color: var(--ui-line); }
+
+@media (forced-colors: active) {
+  :focus-visible { outline: 3px solid Highlight; }
+  .btn, .cell.rest { border: 1px solid CanvasText; }
+}
