@@ -1,7 +1,7 @@
 import { defineConfig, type Plugin } from 'vite';
 import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
-import { join, relative, sep } from 'node:path';
+import { join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const BASE = '/drum/';
@@ -12,7 +12,7 @@ function swPrecache(): Plugin {
   return {
     name: 'sw-precache',
     apply: 'build',
-    configResolved(c) { outDir = join(c.root, c.build.outDir); },
+    configResolved(c) { outDir = resolve(c.root, c.build.outDir); },
     closeBundle() {
       const files: string[] = [];
       const walk = (d: string) => {
