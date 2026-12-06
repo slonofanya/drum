@@ -1,4 +1,6 @@
 import './style.css';
+import './a11y.css';
+import { initA11y } from './a11y';
 import { h } from './dom';
 import { book, section } from './content';
 import { renderBlocks } from './ui/blocks';
@@ -22,3 +24,4 @@ app.append(
     plain('howto'), plain('basics'), course(), rhythms(), songs(), materials(), diary(), plain('sources')),
   metronomeBar(),
 );
+initA11y();
