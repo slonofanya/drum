@@ -22,3 +22,10 @@ app.append(
     plain('howto'), plain('basics'), course(), rhythms(), songs(), materials(), diary(), plain('sources')),
   metronomeBar(),
 );
+
+if ('serviceWorker' in navigator && import.meta.env.PROD) {
+  window.addEventListener('load', () => {
+    const base = import.meta.env.BASE_URL;
+    navigator.serviceWorker.register(`${base}sw.js`, { scope: base }).catch((e) => console.warn('sw', e));
+  });
+}
