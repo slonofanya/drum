@@ -67,8 +67,7 @@ const subs = new Set<() => void>();
 export const getState = (): State => state;
 export const subscribe = (fn: () => void): void => { subs.add(fn); };
 
-export function update(fn: (s: State) => void): void {
-  fn(state);
+function persist(): void {
   const raw = JSON.stringify(state);
   memory = raw;
   if (storageOk) {
@@ -78,6 +77,11 @@ export function update(fn: (s: State) => void): void {
       storageOk = false;
     }
   }
+}
+
+export function update(fn: (s: State) => void): void {
+  fn(state);
+  persist();
   subs.forEach((f) => f());
 }
 
@@ -89,6 +93,8 @@ export function getMetroBpm(): number {
   return typeof n === 'number' && Number.isFinite(n) ? clampBpm(n) : 80;
 }
 
+/** Тихе збереження: без повідомлення підписникам, щоб зміна темпу не перемальовувала таблиці щоденника й пісень. */
 export function saveMetroBpm(n: number): void {
-  update((s) => { s.metroBpm = n; });
+  state.metroBpm = n;
+  persist();
 }
