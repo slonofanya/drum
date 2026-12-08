@@ -1,6 +1,6 @@
 import { h, nextId } from '../dom';
 import { section } from '../content';
-import { getState, update, subscribe, newId } from '../state';
+import { getState, getExercises, update, subscribe, newId } from '../state';
 import { parseBpm, parseMinutes, today } from '../validate';
 import { tableEl } from './blocks';
 import { diaryIoControls } from './diaryio';
@@ -20,21 +20,37 @@ export function diary(): HTMLElement {
       inputmode: k === 'bpm' || k === 'minutes' ? 'decimal' : undefined,
     });
     errs[k] = h('span', { class: 'err', role: 'alert' });
-    return h('div', { class: 'field' }, h('label', { for: id }, head[i] + (k === 'item' ? ' *' : '')), inputs[k], errs[k]);
+    return h('div', { class: 'field' }, h('label', { for: id }, head[i] + (k === 'item' ? ' (вільний текст)' : '')), inputs[k], errs[k]);
   });
   inputs.date.value = today();
+
+  // Вибір вправи зі списку; вільний текст лишається запасним варіантом.
+  const exId = nextId('d');
+  const exSel = h('select', { id: exId }) as HTMLSelectElement;
+  const paintEx = () => {
+    const cur = exSel.value;
+    exSel.replaceChildren(h('option', { value: '' }, '— інше (вільний текст) —'),
+      ...getExercises().map((e) => h('option', { value: e.id }, e.title)));
+    exSel.value = cur;
+  };
+  paintEx();
+  subscribe(paintEx);
+  const exField = h('div', { class: 'field' }, h('label', { for: exId }, 'Вправа зі списку'), exSel);
+  fields.splice(1, 0, exField);
 
   const form = h('form', { class: 'add-form', novalidate: true }, h('h3', {}, 'Додати запис'), ...fields,
     h('button', { type: 'submit', class: 'btn primary' }, 'Додати'));
   form.addEventListener('submit', (e) => {
     e.preventDefault();
     const v = Object.fromEntries(keys.map((k) => [k, inputs[k].value.trim()])) as Record<(typeof keys)[number], string>;
+    const ex = getExercises().find((x) => x.id === exSel.value);
+    if (ex && !v.item) v.item = ex.title;
     errs.date.textContent = v.date ? '' : 'Вкажіть дату';
-    errs.item.textContent = v.item ? '' : 'Обов’язкове поле';
+    errs.item.textContent = v.item ? '' : 'Оберіть вправу або впишіть назву';
     errs.bpm.textContent = !v.bpm || parseBpm(v.bpm) !== null ? '' : 'BPM: число від 20 до 300';
     errs.minutes.textContent = parseMinutes(v.minutes) ? '' : 'Хвилини: число від 0';
     if (keys.some((k) => errs[k].textContent)) return;
-    update((st) => { st.diary.push({ id: newId(), ...v }); });
+    update((st) => { st.diary.push({ id: newId(), ...v, ...(ex ? { exerciseId: ex.id } : {}) }); });
     form.reset();
     inputs.date.value = today();
   });

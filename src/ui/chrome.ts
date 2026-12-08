@@ -12,7 +12,7 @@ export function header(): HTMLElement {
   btn.addEventListener('click', () => { cycleTheme(); paint(); });
   applyTheme(getTheme());
   paint();
-  const links = book.sections.map((s) => h('a', { href: `#${s.id}` }, s.title));
+  const links = [...book.sections.map((s) => h('a', { href: `#${s.id}` }, s.title)), h('a', { href: '#practice' }, 'Практика')];
   return h('header', { class: 'top' },
     h('div', { class: 'top-row' }, h('a', { href: '#top', class: 'brand' }, book.title), btn),
     h('nav', { 'aria-label': 'Розділи' }, ...links));
