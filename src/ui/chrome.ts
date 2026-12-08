@@ -12,7 +12,7 @@ export function header(): HTMLElement {
   btn.addEventListener('click', () => { cycleTheme(); paint(); });
   applyTheme(getTheme());
   paint();
-  const links = book.sections.map((s) => h('a', { href: `#${s.id}` }, s.title));
+  const links = [...book.sections.map((s) => h('a', { href: `#${s.id}` }, s.title)), h('a', { href: '#practice' }, 'Практика')];
   return h('header', { class: 'top' },
     h('div', { class: 'top-row' }, h('a', { href: '#top', class: 'brand' }, book.title), btn),
     h('nav', { 'aria-label': 'Розділи' }, ...links));
@@ -187,6 +187,16 @@ export function metronomeBar(): HTMLElement {
     const open = more.getAttribute('aria-expanded') !== 'true';
     more.setAttribute('aria-expanded', String(open));
     panel.hidden = !open;
+  });
+
+  // Інші розділи просять виставити темп: window.dispatchEvent(new CustomEvent('drum:set-bpm', { detail: 84 })).
+  window.addEventListener('drum:set-bpm', (e) => {
+    const n = Number((e as CustomEvent).detail);
+    if (!Number.isFinite(n)) return;
+    set(clampBpm(n));
+    save();
+    announce(`Темп: ${m.bpm} BPM`);
+    num.focus();
   });
 
   m.onTempo = (b) => { set(b); save(); announce(`Темп: ${b} BPM`); };

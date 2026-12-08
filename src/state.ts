@@ -1,9 +1,13 @@
 import { section } from './content';
-import { clampBpm, sanitizeMetro, type MetroSettings } from './validate';
+import {
+  clampBpm, defaultGoals, defaultPractice, sanitizeExercises, sanitizeGoals, sanitizeMetro, sanitizePractice, sanitizeRoutines,
+  type Exercise, type Goals, type MetroSettings, type PracticeSettings, type Routine,
+} from './validate';
+import { SEED_EXERCISES } from './practice';
 
 export interface Song { id: string; title: string; artist: string; bpm: string | number; status: string; notes: string }
 export interface Material { id: string; name: string; type: string; link: string; notes: string }
-export interface DiaryEntry { id: string; date: string; item: string; bpm: string; minutes: string; notes: string }
+export interface DiaryEntry { id: string; date: string; item: string; bpm: string; minutes: string; notes: string; exerciseId?: string }
 export interface State {
   v: 1;
   lessons: Record<string, boolean>;
@@ -12,6 +16,10 @@ export interface State {
   diary: DiaryEntry[];
   metroBpm?: number;
   metro?: MetroSettings;
+  exercises?: Exercise[];
+  goals?: Goals;
+  routines?: Routine[];
+  practice?: PracticeSettings;
 }
 
 const KEY = 'drum:v1';
@@ -54,7 +62,13 @@ function load(): State {
     const raw = storageOk ? localStorage.getItem(KEY) : memory;
     if (raw) {
       const p = JSON.parse(raw);
-      if (valid(p)) return p;
+      if (valid(p)) {
+        if (p.exercises !== undefined) p.exercises = sanitizeExercises(p.exercises);
+        if (p.goals !== undefined) p.goals = sanitizeGoals(p.goals);
+        if (p.routines !== undefined) p.routines = sanitizeRoutines(p.routines);
+        if (p.practice !== undefined) p.practice = sanitizePractice(p.practice);
+        return p;
+      }
     }
   } catch {
     /* пошкоджені дані: починаємо з нуля */
@@ -105,4 +119,26 @@ export const getMetroSettings = (): MetroSettings => sanitizeMetro(state.metro);
 export function saveMetroSettings(m: MetroSettings): void {
   state.metro = m;
   persist();
+}
+
+export const getExercises = (): Exercise[] => (state.exercises ? state.exercises : SEED_EXERCISES);
+export const getGoals = (): Goals => state.goals ?? defaultGoals();
+export const getRoutines = (): Routine[] => state.routines ?? [];
+export const getPractice = (): PracticeSettings => state.practice ?? defaultPractice();
+
+/** Тихе збереження налаштувань таймера. */
+export function savePractice(p: PracticeSettings): void {
+  state.practice = p;
+  persist();
+}
+
+/** Повне стирання: ключ сховища, пам'ять-запасний варіант, початкові дані. */
+export function resetAll(): void {
+  memory = null;
+  if (storageOk) {
+    try { localStorage.removeItem(KEY); } catch { /* ігноруємо */ }
+  }
+  state = defaults();
+  persist();
+  subs.forEach((f) => f());
 }

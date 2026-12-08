@@ -9,6 +9,7 @@ import { course } from './ui/course';
 import { rhythms } from './ui/rhythms';
 import { songs, materials } from './ui/lists';
 import { diary } from './ui/diary';
+import { practice } from './ui/practice';
 
 function plain(id: string): HTMLElement {
   const s = section(id);
@@ -21,7 +22,7 @@ app.append(
   banner(),
   h('main', { id: 'top' },
     h('div', { class: 'title' }, h('h1', {}, book.title), h('p', { class: 'byline' }, book.byline)),
-    plain('howto'), plain('basics'), course(), rhythms(), songs(), materials(), diary(), plain('sources')),
+    plain('howto'), plain('basics'), course(), rhythms(), songs(), materials(), diary(), practice(), plain('sources')),
   metronomeBar(),
 );
 initA11y();
