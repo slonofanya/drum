@@ -2,6 +2,7 @@ import { h, nextId } from '../dom';
 import { getExercises, getGoals, getState, newId, resetAll, subscribe, update } from '../state';
 import { entryMatches, goalsOn, progress, streak, tempoPoints } from '../practice';
 import { tempoChart } from './chart';
+import { routines } from './routines';
 import { BPM_MAX, clampBpm, daysWord, minutesWord, normName, sanitizeExercises, sanitizeGoals, today, MAX_NAME } from '../validate';
 
 function bar(label: string, value: number, max: number, text: string): HTMLElement {
@@ -142,5 +143,5 @@ export function practice(): HTMLElement {
   return h('section', { id: 'practice', 'aria-labelledby': 'h-practice' },
     h('h2', { id: 'h-practice' }, 'Практика'),
     h('p', { class: 'empty' }, 'День зараховується, якщо у щоденнику є хвилини практики (запис лише з BPM без хвилин серію не підтримує). Один пропущений день на тиждень — день відпочинку: серія не обривається.'),
-    summary(), goalsForm(), exerciseProgress(), eraseBlock());
+    summary(), goalsForm(), exerciseProgress(), routines(), eraseBlock());
 }

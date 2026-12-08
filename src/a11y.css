@@ -45,3 +45,14 @@ dialog.dlg::backdrop { background: rgba(0, 0, 0, .6); }
 .chart-svg .line { stroke: var(--link); stroke-width: 2.5; }
 .chart-svg .pt { fill: var(--link); stroke: var(--bg); stroke-width: 1.5; }
 .chart-svg .pt.best { fill: var(--accent); stroke: var(--fg); }
+.rl { list-style: none; padding: 0; }
+.routine { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: .6rem 1rem; margin: .5rem 0; }
+.blocks { list-style: none; padding: 0; }
+.block-row { display: flex; flex-wrap: wrap; gap: .5rem; align-items: end; border-bottom: 1px solid var(--line); padding: .5rem 0; }
+.block-row .sub { display: block; font-size: .85rem; color: var(--muted); }
+.block-row input[type='number'] { width: 5.5rem; }
+.runner { background: var(--card); border: 2px solid var(--fg); border-radius: 12px; padding: 1rem; margin: 1rem 0; text-align: center; }
+.runner .clock { font-size: clamp(3rem, 18vw, 6rem); font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.run-label { font-size: 1.2rem; }
+.run-actions, .run-after { display: flex; gap: .6rem; justify-content: center; flex-wrap: wrap; margin: .6rem 0; }
+.run-actions .btn { min-width: 8rem; }
