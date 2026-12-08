@@ -3,9 +3,10 @@ import {
   clampBpm, defaultGoals, defaultPractice, sanitizeExercises, sanitizeGoals, sanitizeMetro, sanitizePractice, sanitizeRoutines,
   type Exercise, type Goals, type MetroSettings, type PracticeSettings, type Routine,
 } from './validate';
+import type { Pattern } from './audio/pattern';
 import { SEED_EXERCISES } from './practice';
 
-export interface Song { id: string; title: string; artist: string; bpm: string | number; status: string; notes: string }
+export interface Song { id: string; title: string; artist: string; bpm: string | number; status: string; notes: string; pattern?: Pattern; playerBpm?: number }
 export interface Material { id: string; name: string; type: string; link: string; notes: string }
 export interface DiaryEntry { id: string; date: string; item: string; bpm: string; minutes: string; notes: string; exerciseId?: string }
 export interface State {
