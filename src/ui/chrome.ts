@@ -1,21 +1,21 @@
 import { h } from '../dom';
 import { book } from '../content';
+import { pageHref, pages } from '../router';
+import { claim } from '../audio/arbiter';
 import { getMetroBpm, getMetroSettings, saveMetroBpm, saveMetroSettings, storageOk } from '../state';
 import { applyTheme, cycleTheme, getTheme, THEME_LABEL } from '../theme';
 import { Metronome, metronomeSupported, tapTempo } from '../metronome';
 import { BPM_MAX, BPM_MIN, clampBpm, defaultAccents, sanitizeMetro, type Level, type MetroSettings, type Timbre } from '../validate';
 import { nextId } from '../dom';
 
-export function header(): HTMLElement {
-  const btn = h('button', { type: 'button', class: 'btn small', 'aria-label': 'Змінити тему' });
+export function header(burger: HTMLElement): HTMLElement {
+  const btn = h('button', { type: 'button', class: 'btn small theme-btn', 'aria-label': 'Змінити тему' });
   const paint = () => { btn.textContent = `Тема: ${THEME_LABEL[getTheme()]}`; };
   btn.addEventListener('click', () => { cycleTheme(); paint(); });
   applyTheme(getTheme());
   paint();
-  const links = [...book.sections.map((s) => h('a', { href: `#${s.id}` }, s.title)), h('a', { href: '#practice' }, 'Практика')];
   return h('header', { class: 'top' },
-    h('div', { class: 'top-row' }, h('a', { href: '#top', class: 'brand' }, book.title), btn),
-    h('nav', { 'aria-label': 'Розділи' }, ...links));
+    h('div', { class: 'top-row' }, burger, h('a', { href: pageHref(pages[0].id), class: 'brand' }, book.title), btn));
 }
 
 export function banner(): HTMLElement {
@@ -210,6 +210,7 @@ export function metronomeBar(): HTMLElement {
   const stop = () => { m.stop(); clearCur(); render(); };
   go.addEventListener('click', async () => {
     if (m.running) { stop(); return; }
+    claim('metro', stop);
     await m.start();
     render();
   });
