@@ -13,56 +13,17 @@ function focusTarget(el: HTMLElement): void {
   el.focus();
 }
 
-function setupSkipAndNav(main: HTMLElement): void {
+function setupSkip(main: HTMLElement): void {
   if (!$('.skip-link')) {
     const a = document.createElement('a');
     a.className = 'skip-link';
     a.href = '#top';
     a.textContent = 'Перейти до змісту';
+    // Hash-роутер: «#top» не повинен міняти сторінку, лише переносить фокус.
+    a.addEventListener('click', (e) => { e.preventDefault(); focusTarget(main); });
     document.body.prepend(a);
   }
   setAttr(main, 'tabindex', '-1');
-
-  const links = $$<HTMLAnchorElement>('header nav a[href^="#"]');
-  const setCurrent = (id: string | null) => {
-    for (const l of links) {
-      if (id && l.getAttribute('href') === `#${id}`) setAttr(l, 'aria-current', 'true');
-      else l.removeAttribute('aria-current');
-    }
-  };
-
-  document.addEventListener('click', (e) => {
-    const a = (e.target as Element | null)?.closest<HTMLAnchorElement>('a[href^="#"]');
-    if (!a) return;
-    const id = decodeURIComponent(a.getAttribute('href')!.slice(1));
-    if (!id) return;
-    const target = document.getElementById(id);
-    if (!target) return;
-    if (id === 'top') {
-      setCurrent(null);
-      focusTarget(main);
-      return;
-    }
-    const heading = target.matches('h1,h2,h3') ? target : $<HTMLElement>('h2', target);
-    focusTarget((heading ?? target) as HTMLElement);
-    if (links.includes(a)) setCurrent(id);
-  });
-
-  if ('IntersectionObserver' in window) {
-    const sections = links
-      .map((l) => document.getElementById(l.getAttribute('href')!.slice(1)))
-      .filter((s): s is HTMLElement => !!s);
-    const visible = new Set<string>();
-    const io = new IntersectionObserver((entries) => {
-      for (const en of entries) {
-        if (en.isIntersecting) visible.add(en.target.id); else visible.delete(en.target.id);
-      }
-      const first = sections.find((s) => visible.has(s.id));
-      if (first && window.scrollY > 0) setCurrent(first.id);
-      else if (!first) setCurrent(null);
-    }, { rootMargin: '-120px 0px -60% 0px' });
-    sections.forEach((s) => io.observe(s));
-  }
 }
 
 function setupBanner(main: HTMLElement): void {
@@ -82,7 +43,7 @@ function setupMetronome(): void {
 }
 
 function setupTheme(): void {
-  const btn = $<HTMLButtonElement>('header .top-row button');
+  const btn = $<HTMLButtonElement>('header .theme-btn');
   if (!btn) return;
   const label = () => {
     const txt = (btn.textContent ?? '').trim();
@@ -105,34 +66,47 @@ function labelContent(main: HTMLElement): void {
   for (const th of $$('table th', main)) if (!th.hasAttribute('scope')) th.setAttribute('scope', 'col');
 }
 
+let region: HTMLElement | null = null;
+let regionTimer: number | undefined;
+
+/** Оголошення для скрінрідерів (зміна сторінки, додавання/видалення запису). */
+export function announce(text: string): void {
+  if (!region) return;
+  region.textContent = text;
+  window.clearTimeout(regionTimer);
+  regionTimer = window.setTimeout(() => { if (region) region.textContent = ''; }, 1500);
+}
+
+/** Переносить фокус на заголовок сторінки після навігації. */
+export function focusHeading(root: HTMLElement): void {
+  const hd = $<HTMLElement>('h2', root);
+  if (hd) focusTarget(hd); else focusTarget(root);
+}
+
 function setupLive(main: HTMLElement): void {
-  const region = document.createElement('div');
+  region = document.createElement('div');
   region.className = 'sr-only';
   region.setAttribute('role', 'status');
   region.setAttribute('aria-live', 'polite');
   region.setAttribute('aria-atomic', 'true');
   document.body.append(region);
 
-  const list = $('#diary .diary-list', main);
-  if (!list) return;
-  const count = () => list.querySelectorAll('tbody tr').length;
-  let prev = count();
-  let timer: number | undefined;
+  // Щоденник створюється ліниво (сторінка може бути не відкрита): рахуємо рядки лише коли список у DOM.
+  let prev: number | null = null;
   new MutationObserver(() => {
-    const now = count();
-    const delta = now - prev;
+    const list = $('#diary .diary-list', main);
+    if (!list) { prev = null; return; }
+    const now = list.querySelectorAll('tbody tr').length;
+    const delta = prev === null ? 0 : now - prev;
     prev = now;
-    if (!delta) return;
-    region.textContent = delta > 1 ? 'Записи додано' : delta === 1 ? 'Запис додано' : 'Запис видалено';
-    window.clearTimeout(timer);
-    timer = window.setTimeout(() => { region.textContent = ''; }, 1000);
-  }).observe(list, { childList: true });
+    if (delta) announce(delta > 1 ? 'Записи додано' : delta === 1 ? 'Запис додано' : 'Запис видалено');
+  }).observe(main, { childList: true, subtree: true });
 }
 
 export function initA11y(): void {
   const main = $<HTMLElement>('main#top');
   if (!main) return;
-  setupSkipAndNav(main);
+  setupSkip(main);
   setupBanner(main);
   setupMetronome();
   setupTheme();

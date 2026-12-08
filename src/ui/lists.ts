@@ -3,6 +3,7 @@ import { section } from '../content';
 import { getState, update, subscribe, newId, type Song, type Material } from '../state';
 import { parseBpm } from '../validate';
 import { renderBlocks } from './blocks';
+import { songPlayer, type PlayerHandle } from './player';
 
 interface Field {
   key: string;
@@ -154,7 +155,37 @@ export function songs(): HTMLElement {
   });
   subscribe(list.refresh);
   list.refresh();
-  return wrap('songs', s.title, renderBlocks(s.blocks.filter((b) => b.type !== 'table')), head, list);
+
+  // Програвачі: по одному на пісню; вузли зберігаються між оновленнями стану, щоб не переривати відтворення.
+  const players = new Map<string, PlayerHandle>();
+  const box = h('div', { class: 'players' });
+  const reconcile = () => {
+    const all = getState().songs;
+    const ids = new Set(all.map((x) => x.id));
+    for (const [id, p] of [...players]) if (!ids.has(id)) { p.destroy(); p.el.remove(); players.delete(id); }
+    for (const song of all) {
+      const have = players.get(song.id);
+      if (have) { have.sync(song); continue; }
+      const p = songPlayer(song, (patch) => update((st) => {
+        const t = st.songs.find((x) => x.id === song.id);
+        if (!t) return;
+        if ('pattern' in patch) { if (patch.pattern) t.pattern = patch.pattern; else delete t.pattern; }
+        if ('playerBpm' in patch) { if (patch.playerBpm !== undefined) t.playerBpm = patch.playerBpm; else delete t.playerBpm; }
+      }));
+      players.set(song.id, p);
+    }
+    const want: Node[] = all.map((x) => players.get(x.id)!.el);
+    if (!all.length) want.push(h('p', { class: 'empty' }, 'Додайте пісню, щоб з’явився програвач.'));
+    const same = want.length === box.childNodes.length && want.every((n, i) => box.childNodes[i] === n);
+    if (!same) box.replaceChildren(...want); // без зайвих переміщень вузлів: інакше губиться фокус
+  };
+  subscribe(reconcile);
+  reconcile();
+  const sec = wrap('songs', s.title, renderBlocks(s.blocks.filter((b) => b.type !== 'table')), head, list);
+  sec.append(h('h3', {}, 'Програвач пісень'),
+    h('p', { class: 'pl-hint' }, 'Ритми взято з розділу «Рудименти та ритми». Змінюйте клітинки, темп і кількість тактів; правки зберігаються в цьому браузері.'),
+    box);
+  return sec;
 }
 
 export function materials(): HTMLElement {

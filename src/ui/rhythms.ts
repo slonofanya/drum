@@ -25,7 +25,7 @@ function markFor(code: string, t: string): Mark {
   return { cls: 'rest', sym: t, name: t };
 }
 
-function parse(lines: string[]) {
+export function parseGrid(lines: string[]) {
   const steps = (lines[0] ?? '').trim().split(/\s+/).filter(Boolean);
   const rows = lines.slice(1).map((line) => {
     const [code = '', ...rest] = line.trim().split(/\s+/);
@@ -40,7 +40,7 @@ function parse(lines: string[]) {
 }
 
 function describe(lines: string[]): string {
-  const { rows, names } = parse(lines);
+  const { rows, names } = parseGrid(lines);
   const parts = rows.map((r) => {
     const hits = r.cells.flatMap((t, i) => (t === '.' ? [] : [names[i]]));
     return `${ROWS[r.code]?.label ?? r.code}: ${hits.length ? hits.join(', ') : 'немає ударів'}`;
@@ -50,7 +50,7 @@ function describe(lines: string[]): string {
 
 function legend(lines: string[]): HTMLElement {
   const seen = new Map<string, Mark>();
-  for (const r of parse(lines).rows) {
+  for (const r of parseGrid(lines).rows) {
     if (r.cells.some((t) => t !== '.')) {
       const t = r.cells.find((c) => c !== '.') as string;
       const m = markFor(r.code, t);
@@ -63,7 +63,7 @@ function legend(lines: string[]): HTMLElement {
 }
 
 function visualGrid(lines: string[], descId: string): HTMLElement {
-  const { steps, rows } = parse(lines);
+  const { steps, rows } = parseGrid(lines);
   const group = steps.length === 12 ? 3 : 4;
   const cell = (cls: string, text: string, i: number) =>
     h('span', { class: `cell ${cls}${i % group === 0 ? ' beat' : ''}`, 'aria-hidden': 'true' }, text);
