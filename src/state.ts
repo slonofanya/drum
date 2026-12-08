@@ -1,5 +1,5 @@
 import { section } from './content';
-import { clampBpm } from './validate';
+import { clampBpm, sanitizeMetro, type MetroSettings } from './validate';
 
 export interface Song { id: string; title: string; artist: string; bpm: string | number; status: string; notes: string }
 export interface Material { id: string; name: string; type: string; link: string; notes: string }
@@ -11,6 +11,7 @@ export interface State {
   materials: Material[];
   diary: DiaryEntry[];
   metroBpm?: number;
+  metro?: MetroSettings;
 }
 
 const KEY = 'drum:v1';
@@ -96,5 +97,12 @@ export function getMetroBpm(): number {
 /** Тихе збереження: без повідомлення підписникам, щоб зміна темпу не перемальовувала таблиці щоденника й пісень. */
 export function saveMetroBpm(n: number): void {
   state.metroBpm = n;
+  persist();
+}
+
+export const getMetroSettings = (): MetroSettings => sanitizeMetro(state.metro);
+
+export function saveMetroSettings(m: MetroSettings): void {
+  state.metro = m;
   persist();
 }
