@@ -1,7 +1,8 @@
 import { h, nextId } from '../dom';
-import { getGoals, getState, resetAll, subscribe, update } from '../state';
-import { goalsOn, progress, streak } from '../practice';
-import { daysWord, minutesWord, sanitizeGoals, today } from '../validate';
+import { getExercises, getGoals, getState, newId, resetAll, subscribe, update } from '../state';
+import { entryMatches, goalsOn, progress, streak, tempoPoints } from '../practice';
+import { tempoChart } from './chart';
+import { BPM_MAX, clampBpm, daysWord, minutesWord, normName, sanitizeExercises, sanitizeGoals, today, MAX_NAME } from '../validate';
 
 function bar(label: string, value: number, max: number, text: string): HTMLElement {
   const id = nextId('pb');
@@ -81,9 +82,65 @@ function eraseBlock(): HTMLElement {
     h('p', { class: 'empty' }, 'Дані зберігаються лише у вашому браузері. Тут їх можна стерти повністю.'), open, dlg, msg);
 }
 
+function exerciseProgress(): HTMLElement {
+  const selId = nextId('ex');
+  const sel = h('select', { id: selId }) as HTMLSelectElement;
+  const out = h('div', { class: 'ex-out' });
+  const setBpm = (n: number) => window.dispatchEvent(new CustomEvent('drum:set-bpm', { detail: n }));
+  const paintSel = () => {
+    const cur = sel.value;
+    sel.replaceChildren(...getExercises().map((e) => h('option', { value: e.id }, e.title)));
+    if (cur) sel.value = cur;
+  };
+  const paint = () => {
+    const ex = getExercises().find((e) => e.id === sel.value) ?? getExercises()[0];
+    if (!ex) { out.replaceChildren(h('p', { class: 'empty' }, 'Немає вправ.')); return; }
+    const t = today();
+    const pts = tempoPoints(getState().diary, ex, t);
+    const total = getState().diary.filter((e) => entryMatches(e, ex) && e.date <= t).length;
+    const kids: (HTMLElement | null)[] = [];
+    if (!pts.length) {
+      kids.push(h('p', { class: 'empty' }, `Для «${ex.title}» ще немає записів із темпом. Додайте запис у щоденнику (записів: ${total}).`));
+    } else {
+      const best = Math.max(...pts.map((p) => p.bpm));
+      const last = pts[pts.length - 1].bpm;
+      const next = clampBpm(best + 4);
+      kids.push(h('p', {}, h('strong', {}, `Найкращий темп: ${best} BPM`), `. Останній: ${last} BPM.`),
+        h('div', { class: 'ex-actions' },
+          h('button', { type: 'button', class: 'btn', onclick: () => setBpm(best) }, `Відкрити в метрономі з ${best} BPM`),
+          best < BPM_MAX ? h('button', { type: 'button', class: 'btn', onclick: () => setBpm(next) }, `Спробувати ${next} BPM (+4)`) : null));
+    }
+    kids.push(tempoChart(ex.title, pts));
+    out.replaceChildren(...kids.filter((k): k is HTMLElement => !!k));
+  };
+  sel.addEventListener('change', paint);
+  subscribe(() => { paintSel(); paint(); });
+  paintSel();
+  paint();
+
+  const nid = nextId('ex');
+  const name = h('input', { id: nid, type: 'text', maxlength: MAX_NAME, autocomplete: 'off' }) as HTMLInputElement;
+  const err = h('span', { class: 'err', role: 'alert' });
+  const add = h('form', { class: 'add-form', novalidate: true }, h('h3', {}, 'Власна вправа'),
+    h('div', { class: 'field' }, h('label', { for: nid }, 'Назва'), name, err),
+    h('button', { type: 'submit', class: 'btn' }, 'Додати вправу'));
+  add.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const v = name.value.trim().slice(0, MAX_NAME);
+    if (!v) { err.textContent = 'Вкажіть назву'; return; }
+    if (getExercises().some((x) => normName(x.title) === normName(v))) { err.textContent = 'Така вправа вже є'; return; }
+    err.textContent = '';
+    update((st) => { st.exercises = sanitizeExercises([...getExercises(), { id: `ex-${newId()}`, title: v, kind: 'other' }]); });
+    name.value = '';
+  });
+
+  return h('div', { class: 'ex-progress' }, h('h3', {}, 'Темп по вправі'),
+    h('div', { class: 'field' }, h('label', { for: selId }, 'Вправа'), sel), out, add);
+}
+
 export function practice(): HTMLElement {
   return h('section', { id: 'practice', 'aria-labelledby': 'h-practice' },
     h('h2', { id: 'h-practice' }, 'Практика'),
     h('p', { class: 'empty' }, 'День зараховується, якщо у щоденнику є хвилини практики (запис лише з BPM без хвилин серію не підтримує). Один пропущений день на тиждень — день відпочинку: серія не обривається.'),
-    summary(), goalsForm(), eraseBlock());
+    summary(), goalsForm(), exerciseProgress(), eraseBlock());
 }

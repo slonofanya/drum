@@ -38,3 +38,10 @@ dialog.dlg { background: var(--card); color: var(--fg); border: 2px solid var(--
 dialog.dlg::backdrop { background: rgba(0, 0, 0, .6); }
 .dlg-actions { display: flex; gap: .6rem; flex-wrap: wrap; }
 .erase { margin-top: 2rem; }
+.ex-actions { display: flex; gap: .6rem; flex-wrap: wrap; margin: .4rem 0; }
+.chart-svg { width: 100%; max-width: 40rem; height: auto; background: var(--card); border: 1px solid var(--line); border-radius: 8px; }
+.chart-svg .grid { stroke: var(--line); stroke-width: 1; }
+.chart-svg .tick { fill: var(--muted); font-size: 12px; }
+.chart-svg .line { stroke: var(--link); stroke-width: 2.5; }
+.chart-svg .pt { fill: var(--link); stroke: var(--bg); stroke-width: 1.5; }
+.chart-svg .pt.best { fill: var(--accent); stroke: var(--fg); }

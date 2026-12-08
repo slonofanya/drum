@@ -189,6 +189,16 @@ export function metronomeBar(): HTMLElement {
     panel.hidden = !open;
   });
 
+  // Інші розділи просять виставити темп: window.dispatchEvent(new CustomEvent('drum:set-bpm', { detail: 84 })).
+  window.addEventListener('drum:set-bpm', (e) => {
+    const n = Number((e as CustomEvent).detail);
+    if (!Number.isFinite(n)) return;
+    set(clampBpm(n));
+    save();
+    announce(`Темп: ${m.bpm} BPM`);
+    num.focus();
+  });
+
   m.onTempo = (b) => { set(b); save(); announce(`Темп: ${b} BPM`); };
 
   const render = () => {
