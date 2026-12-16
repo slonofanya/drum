@@ -2,6 +2,7 @@ import './style.css';
 import './a11y.css';
 import './nav.css';
 import './player.css';
+import './print.css';
 import { announce, focusHeading, initA11y } from './a11y';
 import { h } from './dom';
 import { book, section } from './content';

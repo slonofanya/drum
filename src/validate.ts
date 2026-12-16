@@ -16,6 +16,19 @@ export function parseMinutes(v: string): boolean {
   return s === '' || (/^\d+(\.\d+)?$/.test(s) && Number(s) >= 0);
 }
 
+/** Календарна дата YYYY-MM-DD (реальна). */
+export function isIsoDate(s: string): boolean {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
+  if (!m) return false;
+  const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
+  return d.getUTCFullYear() === Number(m[1]) && d.getUTCMonth() === Number(m[2]) - 1 && d.getUTCDate() === Number(m[3]);
+}
+
+export const MAX_ID = 40;
+export const MAX_ITEM = 200;
+export const MAX_NOTES = 2000;
+export const MAX_IMPORT_ENTRIES = 5000;
+
 export function today(): string {
   const d = new Date();
   const p = (n: number) => String(n).padStart(2, '0');

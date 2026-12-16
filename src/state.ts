@@ -83,7 +83,7 @@ const subs = new Set<() => void>();
 export const getState = (): State => state;
 export const subscribe = (fn: () => void): void => { subs.add(fn); };
 
-function persist(): void {
+function persist(): boolean {
   const raw = JSON.stringify(state);
   memory = raw;
   if (storageOk) {
@@ -93,12 +93,15 @@ function persist(): void {
       storageOk = false;
     }
   }
+  return storageOk;
 }
 
-export function update(fn: (s: State) => void): void {
+/** Повертає false, якщо запис у сховище не вдався (дані лишаються в пам'яті). */
+export function update(fn: (s: State) => void): boolean {
   fn(state);
-  persist();
+  const ok = persist();
   subs.forEach((f) => f());
+  return ok;
 }
 
 // Перше завантаження: зберегти seed одразу.

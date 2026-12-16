@@ -7,6 +7,7 @@ import { applyTheme, cycleTheme, getTheme, THEME_LABEL } from '../theme';
 import { Metronome, metronomeSupported, tapTempo } from '../metronome';
 import { BPM_MAX, BPM_MIN, clampBpm, defaultAccents, sanitizeMetro, type Level, type MetroSettings, type Timbre } from '../validate';
 import { nextId } from '../dom';
+import { printButton } from './printbook';
 
 export function header(burger: HTMLElement): HTMLElement {
   const btn = h('button', { type: 'button', class: 'btn small theme-btn', 'aria-label': 'Змінити тему' });
@@ -15,7 +16,7 @@ export function header(burger: HTMLElement): HTMLElement {
   applyTheme(getTheme());
   paint();
   return h('header', { class: 'top' },
-    h('div', { class: 'top-row' }, burger, h('a', { href: pageHref(pages[0].id), class: 'brand' }, book.title), btn));
+    h('div', { class: 'top-row' }, burger, h('a', { href: pageHref(pages[0].id), class: 'brand' }, book.title), printButton(), btn));
 }
 
 export function banner(): HTMLElement {
@@ -225,6 +226,32 @@ export function metronomeBar(): HTMLElement {
       pulse.classList.add('on');
     }
   };
+  // Гарячі клавіші: Пробіл — старт/стоп, ←/→ — темп ±1 (Shift — ±10).
+  let announceTimer: number | undefined;
+  document.addEventListener('keydown', (e) => {
+    if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || !metronomeSupported) return;
+    const isSpace = e.key === ' ' || e.code === 'Space';
+    const isArrow = e.key === 'ArrowLeft' || e.key === 'ArrowRight';
+    if (!isSpace && !isArrow) return;
+    const t = e.target as Element | null;
+    if (t?.closest('input, textarea, select, [contenteditable=""], [contenteditable="true"], [role="tab"], [role="slider"], [role="radio"]')) return;
+    if (isSpace && t?.closest('button, a, summary, [role="button"], [role="tab"]')) return;
+    if (document.querySelector('dialog[open], .menu-overlay:not([hidden])')) return;
+    if (isSpace) {
+      e.preventDefault();
+      if (!e.repeat) go.click();
+      return;
+    }
+    e.preventDefault();
+    set(m.bpm + (e.key === 'ArrowRight' ? 1 : -1) * (e.shiftKey ? 10 : 1));
+    window.clearTimeout(saveTimer);
+    saveTimer = window.setTimeout(save, 300);
+    window.clearTimeout(announceTimer);
+    announceTimer = window.setTimeout(() => announce(`Темп: ${m.bpm} BPM`), 400);
+  });
+  go.setAttribute('aria-keyshortcuts', 'Space');
+  num.setAttribute('aria-keyshortcuts', 'ArrowLeft ArrowRight Shift+ArrowLeft Shift+ArrowRight');
+  range.setAttribute('aria-keyshortcuts', 'ArrowLeft ArrowRight Shift+ArrowLeft Shift+ArrowRight');
   document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); });
 
   if (!metronomeSupported) {
@@ -235,6 +262,8 @@ export function metronomeBar(): HTMLElement {
   return h('aside', { class: 'metro', 'aria-label': 'Метроном' },
     h('label', { for: 'bpm-num' }, 'BPM'),
     step(-1, '−', 'Зменшити темп'), num, step(1, '+', 'Збільшити темп'),
-    range, pulse, tap, go, more, live, panel,
+    range, pulse, tap, go, more, live,
+    h('small', { class: 'mhint keys' }, 'Пробіл — старт/стоп, ←/→ — темп ±1, Shift+←/→ — ±10'),
+    panel,
     metronomeSupported ? null : h('span', { class: 'err' }, 'Web Audio не підтримується'));
 }
