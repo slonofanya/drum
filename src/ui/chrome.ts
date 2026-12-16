@@ -7,6 +7,7 @@ import { applyTheme, cycleTheme, getTheme, THEME_LABEL } from '../theme';
 import { Metronome, metronomeSupported, tapTempo } from '../metronome';
 import { BPM_MAX, BPM_MIN, clampBpm, defaultAccents, sanitizeMetro, type Level, type MetroSettings, type Timbre } from '../validate';
 import { nextId } from '../dom';
+import { printButton } from './printbook';
 
 export function header(burger: HTMLElement): HTMLElement {
   const btn = h('button', { type: 'button', class: 'btn small theme-btn', 'aria-label': 'Змінити тему' });
@@ -15,7 +16,7 @@ export function header(burger: HTMLElement): HTMLElement {
   applyTheme(getTheme());
   paint();
   return h('header', { class: 'top' },
-    h('div', { class: 'top-row' }, burger, h('a', { href: pageHref(pages[0].id), class: 'brand' }, book.title), btn));
+    h('div', { class: 'top-row' }, burger, h('a', { href: pageHref(pages[0].id), class: 'brand' }, book.title), printButton(), btn));
 }
 
 export function banner(): HTMLElement {
