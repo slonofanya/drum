@@ -1,8 +1,7 @@
-import { clampBpm, TRACKS, type Level, type Preset, type Tracks } from './presets';
+import { clampBpm, cloneTracks, TRACKS, USER_CATEGORY, type Level, type Preset, type Tracks } from './presets';
 import { PRESETS_KEY, read, write } from './store';
 
 export const MAX_PRESETS = 200;
-const MAX_FILE = 1024 * 1024;
 const LEVELS: (Level | null)[] = ['beginner', 'intermediate', 'advanced', null];
 
 const str = (v: unknown, n: number): string => (typeof v === 'string' ? v.trim().slice(0, n) : '');
@@ -19,7 +18,7 @@ export function sanitizePreset(v: unknown): Preset | null {
   const tracks = {} as Tracks;
   for (const k of TRACKS) {
     const a = t[k];
-    if (!Array.isArray(a) || a.length !== 16 || !a.every((x) => x === 0 || x === 1)) return null;
+    if (!Array.isArray(a) || a.length !== 16 || !a.every((x) => Number.isInteger(x) && x >= 0 && x <= 3)) return null;
     tracks[k] = a as number[];
   }
   const level = LEVELS.includes(o.level as Level | null) ? (o.level as Level | null) : null;
@@ -45,6 +44,7 @@ export function getUserPresets(): Preset[] {
   } catch { /* пошкоджено: порожній список */ }
   return list;
 }
+export const persistNow = persist;
 export const resetUserCache = (): void => { list = null; };
 
 function persist(): void { write(PRESETS_KEY, JSON.stringify({ v: 1, presets: getUserPresets() })); }
@@ -63,40 +63,26 @@ export function renameUserPreset(id: string, name: string): void {
   const n = name.trim().slice(0, 60);
   if (p && n) { p.name = n; persist(); }
 }
+export function updateUserTracks(id: string, tracks: Tracks, bpm: number): boolean {
+  const p = getUserPresets().find((x) => x.id === id);
+  if (!p) return false;
+  p.tracks = cloneTracks(tracks); p.bpm = clampBpm(bpm);
+  persist();
+  return true;
+}
+export function duplicateUserPreset(src: Preset): Preset | null {
+  const p: Preset = { ...src, id: newUserId(), name: `${src.name} (копія)`.slice(0, 60), category: USER_CATEGORY, tags: [...src.tags], tracks: cloneTracks(src.tracks) };
+  return addUserPreset(p) ? p : null;
+}
 export function deleteUserPreset(id: string): void {
   list = getUserPresets().filter((x) => x.id !== id);
   persist();
 }
 
-export function exportJson(): string {
-  return JSON.stringify({ v: 1, exportedAt: new Date().toISOString(), presets: getUserPresets() }, null, 2);
-}
-export const exportFileName = (): string => `drum-studio-presets-${new Date().toISOString().slice(0, 10)}.json`;
-
-export interface ImportPlan { fresh: Preset[]; skipped: number }
-
-/** Розбір файлу без змін стану; кидає Error із зрозумілим текстом. */
-export function parseImport(text: string, size: number): ImportPlan {
-  if (size > MAX_FILE) throw new Error('Файл більший за 1 МБ.');
-  let data: unknown;
-  try { data = JSON.parse(text); } catch { throw new Error('Це не JSON-файл.'); }
-  const o = data as { v?: unknown; presets?: unknown };
-  if (!o || typeof o !== 'object' || o.v !== 1 || !Array.isArray(o.presets)) throw new Error('Невідомий формат файлу.');
-  const have = new Set(getUserPresets().map((p) => p.id));
-  const fresh: Preset[] = [];
-  let skipped = 0;
-  for (const raw of o.presets.slice(0, MAX_PRESETS)) {
-    const p = sanitizePreset(raw);
-    if (!p || have.has(p.id)) { skipped++; continue; }
-    have.add(p.id);
-    fresh.push(p);
-  }
-  if (o.presets.length > MAX_PRESETS) skipped += o.presets.length - MAX_PRESETS;
-  return { fresh, skipped };
-}
-export function applyImport(plan: ImportPlan): number {
+/** Додає пресети пакетом; повертає, скільки реально додано (ліміт MAX_PRESETS). */
+export function addMany(items: Preset[]): number {
   const room = MAX_PRESETS - getUserPresets().length;
-  const add = plan.fresh.slice(0, Math.max(0, room));
+  const add = items.slice(0, Math.max(0, room));
   getUserPresets().push(...add);
   persist();
   return add.length;
