@@ -9,6 +9,8 @@ export function createDrawer(side: HTMLElement, overlay: HTMLElement, opener: HT
   let isOpen = false;
 
   const setBg = (on: boolean) => { for (const b of background) { if (on) b.setAttribute('inert', ''); else b.removeAttribute('inert'); } };
+  /** Закрита панель на телефоні не має отримувати фокус (inert); на десктопі вона завжди видима. */
+  const syncInert = () => { side.inert = mq.matches && !isOpen; };
   function open(): void {
     if (!mq.matches || isOpen) return;
     isOpen = true;
@@ -16,6 +18,7 @@ export function createDrawer(side: HTMLElement, overlay: HTMLElement, opener: HT
     overlay.classList.add('show');
     side.setAttribute('role', 'dialog');
     side.setAttribute('aria-modal', 'true');
+    side.inert = false;
     setBg(true);
     opener.setAttribute('aria-expanded', 'true');
     side.querySelector<HTMLElement>('.st-search')?.focus({ preventScroll: true });
@@ -28,14 +31,17 @@ export function createDrawer(side: HTMLElement, overlay: HTMLElement, opener: HT
     side.removeAttribute('role');
     side.removeAttribute('aria-modal');
     setBg(false);
+    syncInert();
     opener.setAttribute('aria-expanded', 'false');
     opener.focus({ preventScroll: true });
   }
+  syncInert();
   opener.addEventListener('click', () => (isOpen ? close() : open()));
   overlay.addEventListener('click', close);
   side.querySelector('.st-close')?.addEventListener('click', close);
   mq.addEventListener('change', () => {
     if (!mq.matches && isOpen) { isOpen = false; side.classList.remove('open'); overlay.classList.remove('show'); side.removeAttribute('aria-modal'); side.removeAttribute('role'); setBg(false); opener.setAttribute('aria-expanded', 'false'); }
+    syncInert();
   });
   side.addEventListener('keydown', (e) => {
     if (!isOpen) return;

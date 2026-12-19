@@ -100,7 +100,8 @@ button { font: inherit; color: inherit; touch-action: manipulation; }
 .st-row.silent .st-cell, .st-row.silent .st-lab { opacity: .35; }
 
 /* ---------- Інструменти, мікшер ---------- */
-.st-tools { display: grid; grid-template-columns: repeat(4, 1fr); gap: .4rem; max-width: 64rem; width: 100%; margin: 0 auto; }
+.st-tools { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .4rem; max-width: 64rem; width: 100%; margin: 0 auto; }
+.st-tools .st-btn { min-width: 0; padding-inline: .2rem; font-size: .85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .st-details { max-width: 64rem; width: 100%; margin: 0 auto; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 0 .7rem .7rem; }
 .st-details summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-size: .9rem; }
 .st-mixrow { display: grid; grid-template-columns: 3.5rem 44px 44px 1fr; gap: .4rem; align-items: center; margin-bottom: .3rem; }
@@ -145,5 +146,7 @@ dialog.dlg::backdrop { background: rgba(0, 0, 0, .65); }
   .st-blk[data-b='1'] { margin-left: .4rem; }
   .st-tools { grid-template-columns: repeat(8, auto); }
 }
-@media (max-width: 359px) { :root { --lab: 2.6rem; } .st-cell { height: 40px; } }
+/* Телефон: клітинки не нижче 44px за висотою (тач-ціль), на вузьких екранах зменшуємо лише підпис доріжки. */
+@media (max-width: 699px) { .st-cell { height: 48px; } }
+@media (max-width: 359px) { :root { --lab: 2.6rem; } }
 @media (max-height: 520px) and (orientation: landscape) { .st-info { display: none; } }
