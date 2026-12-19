@@ -1,0 +1,173 @@
+import { clampBpm, TRACKS, type TrackId, type Tracks } from './presets';
+import type { Flags } from './store';
+
+const LOOKAHEAD = 0.1; // секунд
+const TICK_MS = 25;
+const GHOST_VEL = 0.22;
+
+export interface Mix { ghostOn: boolean; mute: Flags; solo: Flags }
+
+/** Чи грає доріжка за правилами mute/solo/ghost (solo перемагає mute). */
+export function audible(t: TrackId, mix: Mix): boolean {
+  if (t === 'ghost' && !mix.ghostOn) return false;
+  const anySolo = TRACKS.some((k) => mix.solo[k]);
+  return anySolo ? mix.solo[t] : !mix.mute[t];
+}
+
+export const audioSupported = (): boolean =>
+  typeof window !== 'undefined' && !!(window.AudioContext || (window as unknown as { webkitAudioContext?: unknown }).webkitAudioContext);
+
+/** Власний рушій студії: один AudioContext, lookahead-планувальник, синтез без семплів. */
+export class StudioEngine {
+  private ctx: AudioContext | null = null;
+  private master: GainNode | null = null;
+  private noise: AudioBuffer | null = null;
+  private timer = 0;
+  private next = 0;
+  private step = 0;
+  private queue: { step: number; time: number }[] = [];
+  private bpm = 174;
+  playing = false;
+
+  constructor(private getTracks: () => Tracks, private getMix: () => Mix) {}
+
+  get state(): AudioContextState | 'none' { return this.ctx ? this.ctx.state : 'none'; }
+
+  setBpm(b: number): void { this.bpm = clampBpm(b); } // діє з наступного запланованого кроку
+
+  /** Створює або відновлює контекст; викликати з обробника жесту. */
+  async ensure(): Promise<boolean> {
+    if (!audioSupported()) return false;
+    if (!this.ctx) {
+      const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      this.ctx = new Ctor();
+      const comp = this.ctx.createDynamicsCompressor();
+      comp.threshold.value = -14; comp.knee.value = 12; comp.ratio.value = 6; comp.attack.value = 0.003; comp.release.value = 0.2;
+      this.master = this.ctx.createGain();
+      this.master.gain.value = 0.8;
+      comp.connect(this.master).connect(this.ctx.destination);
+      this.bus = comp;
+      const len = this.ctx.sampleRate;
+      this.noise = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+      const d = this.noise.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    }
+    if (this.ctx.state === 'suspended') { try { await this.ctx.resume(); } catch { /* ігноруємо */ } }
+    return true;
+  }
+  private bus: AudioNode | null = null;
+
+  async start(): Promise<boolean> {
+    if (this.playing) return true;
+    if (!(await this.ensure()) || !this.ctx) return false;
+    this.playing = true;
+    this.step = 0;
+    this.queue = [];
+    this.next = this.ctx.currentTime + 0.06;
+    this.tick();
+    this.timer = window.setInterval(() => this.tick(), TICK_MS);
+    return true;
+  }
+
+  stop(): void {
+    if (this.timer) window.clearInterval(this.timer);
+    this.timer = 0;
+    this.playing = false;
+    this.queue = [];
+  }
+
+  private tick(): void {
+    const ctx = this.ctx;
+    if (!ctx || !this.playing) return;
+    // Відставання (згорнута вкладка): пропускаємо кроки без накопичення.
+    if (this.next < ctx.currentTime - 0.05) this.next = ctx.currentTime + 0.02;
+    while (this.next < ctx.currentTime + LOOKAHEAD) {
+      this.schedule(this.step, this.next);
+      this.queue.push({ step: this.step, time: this.next });
+      this.next += 60 / this.bpm / 4;
+      this.step = (this.step + 1) % 16;
+    }
+  }
+
+  private schedule(step: number, time: number): void {
+    const tracks = this.getTracks();
+    const mix = this.getMix();
+    for (const t of TRACKS) if (tracks[t][step] && audible(t, mix)) this.voice(t, time);
+  }
+
+  /** Поточний крок для малювання playhead за часом контексту; -1, якщо нічого не грає. */
+  currentStep(): number {
+    if (!this.ctx || !this.playing) return -1;
+    const now = this.ctx.currentTime;
+    while (this.queue.length > 1 && this.queue[1].time <= now) this.queue.shift();
+    const q = this.queue[0];
+    return q && q.time <= now ? q.step : -1;
+  }
+
+  /** Миттєве прев'ю при кліку по клітинці. */
+  async preview(t: TrackId): Promise<void> {
+    if (!(await this.ensure()) || !this.ctx) return;
+    if (!audible(t, this.getMix())) return;
+    this.voice(t, this.ctx.currentTime + 0.005);
+  }
+
+  private env(g: GainNode, t0: number, peak: number, dur: number): void {
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(peak, t0 + 0.002);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  }
+
+  private noiseSrc(t0: number, dur: number): AudioBufferSourceNode {
+    const s = this.ctx!.createBufferSource();
+    s.buffer = this.noise;
+    s.start(t0, Math.random() * 0.5);
+    s.stop(t0 + dur + 0.02);
+    return s;
+  }
+
+  private voice(t: TrackId, t0: number): void {
+    const ctx = this.ctx;
+    const out = this.bus;
+    if (!ctx || !out) return;
+    const gain = (peak: number, dur: number) => { const g = ctx.createGain(); this.env(g, t0, peak, dur); g.connect(out); return g; };
+    if (t === 'kick') {
+      const o = ctx.createOscillator();
+      o.type = 'sine';
+      o.frequency.setValueAtTime(160, t0);
+      o.frequency.exponentialRampToValueAtTime(52, t0 + 0.04);
+      o.frequency.exponentialRampToValueAtTime(38, t0 + 0.3);
+      o.connect(gain(1, 0.32));
+      o.start(t0); o.stop(t0 + 0.34);
+    } else if (t === 'snare' || t === 'ghost') {
+      const v = t === 'ghost' ? GHOST_VEL : 1;
+      const o = ctx.createOscillator();
+      o.type = 'triangle';
+      o.frequency.setValueAtTime(t === 'ghost' ? 260 : 190, t0);
+      o.frequency.exponentialRampToValueAtTime(t === 'ghost' ? 170 : 120, t0 + 0.08);
+      o.connect(gain(0.55 * v, t === 'ghost' ? 0.07 : 0.14));
+      o.start(t0); o.stop(t0 + 0.16);
+      const n = this.noiseSrc(t0, 0.2);
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.value = t === 'ghost' ? 2600 : 1800;
+      bp.Q.value = 0.8;
+      n.connect(bp).connect(gain(0.8 * v, t === 'ghost' ? 0.06 : 0.17));
+    } else if (t === 'hat') {
+      const n = this.noiseSrc(t0, 0.06);
+      const hp = ctx.createBiquadFilter();
+      hp.type = 'highpass';
+      hp.frequency.value = 7600;
+      n.connect(hp).connect(gain(0.45, 0.05));
+    } else {
+      const n = this.noiseSrc(t0, 0.26);
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.value = 9000;
+      bp.Q.value = 0.6;
+      const hp = ctx.createBiquadFilter();
+      hp.type = 'highpass';
+      hp.frequency.value = 6000;
+      n.connect(bp).connect(hp).connect(gain(0.4, 0.24));
+    }
+  }
+}

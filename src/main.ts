@@ -1,21 +1,18 @@
 import './style.css';
 import './a11y.css';
 import './nav.css';
-import './player.css';
-import './print.css';
+import './studio/studio.css';
 import { announce, focusHeading, initA11y } from './a11y';
 import { h } from './dom';
 import { book, section } from './content';
 import { renderBlocks } from './ui/blocks';
 import { banner, header, metronomeBar } from './ui/chrome';
-import { course } from './ui/course';
-import { rhythms } from './ui/rhythms';
+import { studio, stopStudio } from './studio/ui';
 import { songs, materials } from './ui/lists';
 import { diary } from './ui/diary';
 import { practice } from './ui/practice';
 import { createNav } from './ui/nav';
 import { pager } from './ui/pager';
-import { stopPrefix } from './audio/arbiter';
 import { currentId, onRoute, pages } from './router';
 
 function plain(id: string): HTMLElement {
@@ -25,7 +22,7 @@ function plain(id: string): HTMLElement {
 
 // Сторінки створюються ліниво й кешуються, щоб не втрачати стан форм і програвачів.
 const factories: Record<string, () => HTMLElement> = {
-  howto: () => plain('howto'), basics: () => plain('basics'), course, rhythms, songs, materials, diary, practice,
+  howto: () => plain('howto'), basics: () => plain('basics'), studio, songs, materials, diary, practice,
   sources: () => plain('sources'),
 };
 const cache = new Map<string, HTMLElement>();
@@ -50,7 +47,7 @@ let shown = '';
 function show(id: string, initial = false): void {
   if (id === shown) return;
   shown = id;
-  stopPrefix('player:'); // звук програвача не переходить між сторінками
+  stopStudio(); // звук студії не переходить між сторінками
   const info = pages.find((p) => p.id === id)!;
   const first = id === pages[0].id;
   main.replaceChildren(

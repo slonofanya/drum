@@ -3,7 +3,11 @@ import { book } from './content';
 export interface Page { id: string; title: string }
 
 /** Порядок сторінок = порядок меню й кнопок «Назад/Далі». */
-export const pages: Page[] = [...book.sections.map((s) => ({ id: s.id, title: s.title })), { id: 'practice', title: 'Практика' }];
+const fromBook = book.sections.map((s) => ({ id: s.id, title: s.title }));
+const basicsAt = fromBook.findIndex((s) => s.id === 'basics') + 1;
+export const pages: Page[] = [
+  ...fromBook.slice(0, basicsAt), { id: 'studio', title: 'Studio' }, ...fromBook.slice(basicsAt), { id: 'practice', title: 'Практика' },
+];
 
 export const pageHref = (id: string): string => `#/${id}`;
 const known = (id: string) => pages.some((p) => p.id === id);
