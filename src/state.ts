@@ -3,15 +3,13 @@ import {
   clampBpm, defaultGoals, defaultPractice, sanitizeExercises, sanitizeGoals, sanitizeMetro, sanitizePractice, sanitizeRoutines,
   type Exercise, type Goals, type MetroSettings, type PracticeSettings, type Routine,
 } from './validate';
-import type { Pattern } from './audio/pattern';
 import { SEED_EXERCISES } from './practice';
 
-export interface Song { id: string; title: string; artist: string; bpm: string | number; status: string; notes: string; pattern?: Pattern; playerBpm?: number }
+export interface Song { id: string; title: string; artist: string; bpm: string | number; status: string; notes: string }
 export interface Material { id: string; name: string; type: string; link: string; notes: string }
 export interface DiaryEntry { id: string; date: string; item: string; bpm: string; minutes: string; notes: string; exerciseId?: string }
 export interface State {
   v: 1;
-  lessons: Record<string, boolean>;
   songs: Song[];
   materials: Material[];
   diary: DiaryEntry[];
@@ -24,6 +22,8 @@ export interface State {
 }
 
 const KEY = 'drum:v1';
+const STUDIO_KEY = 'drum:studio:v1';
+const STUDIO_PRESETS_KEY = 'drum:studio:presets:v1';
 let memory: string | null = null;
 export let storageOk = probe();
 
@@ -45,7 +45,6 @@ function defaults(): State {
   const rows = t && t.type === 'table' ? t.rows : [];
   return {
     v: 1,
-    lessons: {},
     songs: rows.map((r) => ({ id: newId(), title: r[0], artist: r[1], bpm: r[2].replace(/\\/g, ''), status: r[3], notes: r[4] })),
     materials: [],
     diary: [],
@@ -54,7 +53,7 @@ function defaults(): State {
 
 function valid(s: unknown): s is State {
   const o = s as State;
-  return !!o && typeof o === 'object' && o.v === 1 && !!o.lessons && typeof o.lessons === 'object' &&
+  return !!o && typeof o === 'object' && o.v === 1 &&
     Array.isArray(o.songs) && Array.isArray(o.materials) && Array.isArray(o.diary);
 }
 
@@ -64,6 +63,8 @@ function load(): State {
     if (raw) {
       const p = JSON.parse(raw);
       if (valid(p)) {
+        delete (p as unknown as Record<string, unknown>).lessons; // застаріле поле
+        for (const song of p.songs) { delete (song as unknown as Record<string, unknown>).pattern; delete (song as unknown as Record<string, unknown>).playerBpm; }
         if (p.exercises !== undefined) p.exercises = sanitizeExercises(p.exercises);
         if (p.goals !== undefined) p.goals = sanitizeGoals(p.goals);
         if (p.routines !== undefined) p.routines = sanitizeRoutines(p.routines);
@@ -140,6 +141,7 @@ export function savePractice(p: PracticeSettings): void {
 export function resetAll(): void {
   memory = null;
   if (storageOk) {
+    try { localStorage.removeItem(STUDIO_KEY); localStorage.removeItem(STUDIO_PRESETS_KEY); } catch { /* ігноруємо */ }
     try { localStorage.removeItem(KEY); } catch { /* ігноруємо */ }
   }
   state = defaults();

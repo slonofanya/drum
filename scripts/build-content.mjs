@@ -8,8 +8,6 @@ const lines = md.split('\n');
 const IDS = {
   'Як займатися': 'howto',
   'Основи': 'basics',
-  'Курс: 10 уроків': 'course',
-  'Рудименти та ритми': 'rhythms',
   'Мої пісні': 'songs',
   'Мої матеріали': 'materials',
   'Щоденник занять': 'diary',
