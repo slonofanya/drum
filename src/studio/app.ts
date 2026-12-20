@@ -2,8 +2,13 @@ import { createWakeLock } from './wakelock';
 import { announce, h } from '../dom';
 import { confirmDialog, nameDialog } from './dialogs';
 import { createDrawer } from './drawer';
-import { History, randomize, shift } from './edit';
-import { audioSupported, StudioEngine } from './engine';
+import { cloneSnap, History, randomize, shift, type Snap } from './edit';
+import { clampGain, cloneCustom, customName, MAX_CUSTOM, nextId, SOUND_RE, type CustomTrack } from './code/custom';
+import { parse } from './code/parse';
+import { createCodePanel, type ApplyOutcome } from './code/panel';
+import { serialize } from './code/serialize';
+import { voice } from './code/strudelVoice';
+import { anySolo, audioSupported, StudioEngine } from './engine';
 import { applyImport, download, exportFileName, exportJson, parseImport } from './exchange';
 import { createGrid, ROW_COLOR, TRACK_SHORT, vibrate } from './grid';
 import { createNavigator } from './navigator';
@@ -23,6 +28,8 @@ export function mountStudio(root: HTMLElement): void {
   const all = (): Preset[] => [...getUserPresets(), ...BUILTIN]; // «Мої пресети» — нагорі
   let cur: Preset = all().find((p) => p.id === st.presetId) ?? BUILTIN.find((p) => p.id === DEFAULT_PRESET) ?? BUILTIN[0];
   let tracks: Tracks = cloneTracks(cur.tracks);
+  let custom: CustomTrack[] = cloneCustom(cur.custom ?? []);
+  const snap = (): Snap => ({ tracks, custom });
   let dirty = false;
   let clip: Tracks | null = null;
   const hist = new History(50);
@@ -32,19 +39,27 @@ export function mountStudio(root: HTMLElement): void {
   const say = (t: string) => { msg.textContent = t; announce(t); };
   const save = () => saveStudio({ ...st, presetId: cur.id });
 
-  const engine = new StudioEngine(() => tracks, () => st);
+  const engine = new StudioEngine(() => tracks, () => st, () => custom);
   engine.setBpm(st.bpm);
 
   // ---------- Сітка ----------
-  const silent = (t: TrackId): boolean => {
-    if (t === 'ghost' && !st.ghostOn) return true;
-    return TRACKS.some((k) => st.solo[k]) ? !st.solo[t] : st.mute[t];
+  const isOurId = (id: string): id is TrackId => (TRACKS as readonly string[]).includes(id);
+  const silent = (id: string): boolean => {
+    if (!isOurId(id)) return anySolo(st) ? !st.customSolo[id] : !!st.customMute[id];
+    if (id === 'ghost' && !st.ghostOn) return true;
+    return anySolo(st) ? !st.solo[id] : st.mute[id];
   };
   const grid = createGrid({
     tracks: () => tracks,
-    begin: () => { hist.push(tracks); markDirty(); paintHistory(); },
-    set: (t, i, l) => { tracks[t][i] = l; if (l) void engine.preview(t, l); },
+    custom: () => custom,
+    begin: () => { hist.push(snap()); markDirty(); paintHistory(); },
+    set: (id, i, l) => {
+      if (isOurId(id)) { tracks[id][i] = l; if (l) void engine.preview(id, l); }
+      else { const c = custom.find((x) => x.id === id); if (c) { c.steps[i] = l ? 1 : 0; if (l) void engine.previewCustom(c); } }
+      syncCode();
+    },
     silent,
+    problem: (c) => voice.problem(c.sound),
   });
 
   // ---------- Транспорт ----------
@@ -75,7 +90,7 @@ export function mountStudio(root: HTMLElement): void {
   }
   const transport = createTransport({
     getBpm: () => st.bpm, getSwing: () => st.swing,
-    setBpm: (n) => { st.bpm = clampBpm(n); engine.setBpm(st.bpm); transport.sync(); save(); },
+    setBpm: (n) => { st.bpm = clampBpm(n); engine.setBpm(st.bpm); transport.sync(); save(); syncCode(); },
     setSwing: (n) => { st.swing = clampSwing(n); transport.sync(); save(); },
     toggle: () => void toggle(),
   });
@@ -116,24 +131,40 @@ export function mountStudio(root: HTMLElement): void {
   pasteBtn.disabled = true;
   const tools = h('div', { class: 'st-tools', role: 'group', 'aria-label': 'Інструменти патерну' },
     undoBtn, redoBtn, copyBtn, pasteBtn,
-    tb('◀', 'Зсунути вліво', () => edit(shift(tracks, -1), 'Зсув вліво.')),
-    tb('▶', 'Зсунути вправо', () => edit(shift(tracks, 1), 'Зсув вправо.')),
+    tb('◀', 'Зсунути вліво', () => edit(shift(tracks, -1), 'Зсув вліво.', custom.map((c) => shiftC(c, -1)))),
+    tb('▶', 'Зсунути вправо', () => edit(shift(tracks, 1), 'Зсув вправо.', custom.map((c) => shiftC(c, 1)))),
     tb('🎲', 'Рандомізувати', () => edit(randomize(), 'Випадковий патерн.')),
-    tb('Очистити', 'Очистити сітку', () => void confirmDialog('Очистити всю сітку? Це можна скасувати кнопкою «Скасувати».', 'Очистити', true).then((ok) => { if (ok) edit(emptyTracks(), 'Сітку очищено.'); })));
+    tb('Очистити', 'Очистити сітку', () => void confirmDialog('Очистити всю сітку? Це можна скасувати кнопкою «Скасувати».', 'Очистити', true).then((ok) => { if (ok) edit(emptyTracks(), 'Сітку очищено.', custom.map((c) => ({ ...c, steps: Array(16).fill(0) }))); })));
 
-  function edit(t: Tracks, text: string): void {
-    hist.push(tracks);
+  const shiftC = (c: CustomTrack, d: number): CustomTrack => ({ ...c, steps: c.steps.map((_, i) => c.steps[(i - d + 64) % 16]) });
+  function edit(t: Tracks, text: string, c: CustomTrack[] = custom): void {
+    hist.push(snap());
     tracks = t;
-    markDirty();
-    grid.paintAll();
-    paintHistory();
+    custom = c;
+    afterModelChange();
     vibrate(10);
     say(text);
   }
-  function undo(): void { const t = hist.undo(tracks); if (t) { tracks = t; markDirty(); grid.paintAll(); paintHistory(); } }
-  function redo(): void { const t = hist.redo(tracks); if (t) { tracks = t; markDirty(); grid.paintAll(); paintHistory(); } }
+  function restore(x: Snap | null): void { if (!x) return; tracks = x.tracks; custom = x.custom; afterModelChange(); }
+  function undo(): void { restore(hist.undo(cloneSnap(snap()))); }
+  function redo(): void { restore(hist.redo(cloneSnap(snap()))); }
   function paintHistory(): void { undoBtn.disabled = !hist.canUndo; redoBtn.disabled = !hist.canRedo; }
   function markDirty(): void { dirty = true; dirtyTag.hidden = false; }
+
+  let gridIds = '';
+  /** Після будь-якої зміни моделі (сітка/код/undo): чистить M/S, перебудовує рядки, синхронізує код. */
+  function afterModelChange(): void {
+    const ids = new Set(custom.map((c) => c.id));
+    for (const m of [st.customMute, st.customSolo]) for (const k of Object.keys(m)) if (!ids.has(k)) delete m[k];
+    markDirty();
+    const key = custom.map((c) => c.id).join(',');
+    if (key !== gridIds) { gridIds = key; grid.rebuild(); }
+    paintMix();
+    paintHistory();
+    save();
+    syncCode();
+    engine.syncCustom();
+  }
 
   // ---------- Мікшер ----------
   const mixRows = TRACKS.map((t) => {
@@ -151,11 +182,23 @@ export function mountStudio(root: HTMLElement): void {
       r.s.setAttribute('aria-pressed', String(st.solo[r.t]));
       r.v.value = String(Math.round(st.volumes[r.t] * 100));
     }
+    paintMixCustom();
     ghostBtn.textContent = `Гост-ноти: ${st.ghostOn ? 'УВІМК' : 'ВИМК'}`;
     ghostBtn.setAttribute('aria-pressed', String(st.ghostOn));
     grid.paintAll();
   }
-  const mixer = h('details', { class: 'st-details' }, h('summary', {}, 'Мікшер: mute · solo · гучність'), ...mixRows.map((r) => r.row), ghostBtn);
+  const mixCustom = h('div', { class: 'st-mixcustom' });
+  function paintMixCustom(): void {
+    mixCustom.replaceChildren(...custom.map((c) => {
+      const bad = voice.problem(c.sound);
+      const m = h('button', { type: 'button', class: 'st-btn st-ms', 'aria-label': `Mute: ${customName(c)} (Strudel)`, 'aria-pressed': String(!!st.customMute[c.id]), onclick: () => { st.customMute[c.id] = !st.customMute[c.id]; if (!st.customMute[c.id]) delete st.customMute[c.id]; paintMix(); save(); } }, 'M');
+      const so = h('button', { type: 'button', class: 'st-btn st-ms solo', 'aria-label': `Solo: ${customName(c)} (Strudel)`, 'aria-pressed': String(!!st.customSolo[c.id]), onclick: () => { st.customSolo[c.id] = !st.customSolo[c.id]; if (!st.customSolo[c.id]) delete st.customSolo[c.id]; paintMix(); save(); } }, 'S');
+      const del = h('button', { type: 'button', class: 'st-btn danger', 'aria-label': `Видалити трек ${customName(c)}`, onclick: () => { hist.push(snap()); custom = custom.filter((x) => x.id !== c.id); afterModelChange(); say(`Трек ${customName(c)} видалено.`); } }, '✕');
+      return h('div', { class: 'st-mixrow custom', style: '--c:#a78bfa' }, h('span', { class: 'st-mixname', title: customName(c) }, customName(c).slice(0, 6)), m, so,
+        h('div', { class: 'st-mixinfo' }, h('span', {}, bad ? `⚠ ${bad}` : `Strudel · gain ${c.gain}`), del));
+    }));
+  }
+  const mixer = h('details', { class: 'st-details' }, h('summary', {}, 'Мікшер: mute · solo · гучність'), ...mixRows.map((r) => r.row), mixCustom, ghostBtn);
 
   // ---------- Пресет ----------
   function paintInfo(): void {
@@ -172,16 +215,22 @@ export function mountStudio(root: HTMLElement): void {
   function loadPreset(p: Preset): void {
     cur = p;
     tracks = cloneTracks(p.tracks);
+    custom = cloneCustom(p.custom ?? []);
+    st.customMute = {}; st.customSolo = {};
+    gridIds = custom.map((c) => c.id).join(',');
+    grid.rebuild();
     dirty = false;
     hist.reset();
     st.bpm = clampBpm(p.bpm);
     engine.setBpm(st.bpm);
     transport.sync();
-    grid.paintAll();
+    paintMix();
     paintInfo();
     paintHistory();
     nav.reveal();
     save();
+    syncCode();
+    engine.syncCustom();
     announce(`Пресет: ${p.name}, ${p.bpm} BPM`);
   }
   /** Вибір пресета із запитом на відкидання чернетки; true, якщо перейшли. */
@@ -196,14 +245,14 @@ export function mountStudio(root: HTMLElement): void {
   async function saveAs(): Promise<void> {
     const name = await nameDialog('Зберегти як мій пресет', isUser() ? `${cur.name} (копія)` : cur.name, 'Зберегти');
     if (!name) return;
-    const p: Preset = { id: newUserId(), name, category: USER_CATEGORY, level: cur.level, style: 'Custom', bpm: st.bpm, tags: [...cur.tags], ...(cur.sticking ? { sticking: cur.sticking } : {}), tracks: cloneTracks(tracks) };
+    const p: Preset = { id: newUserId(), name, category: USER_CATEGORY, level: cur.level, style: 'Custom', bpm: st.bpm, tags: [...cur.tags], ...(cur.sticking ? { sticking: cur.sticking } : {}), tracks: cloneTracks(tracks), ...(custom.length ? { custom: cloneCustom(custom) } : {}) };
     if (!addUserPreset(p)) { say('Досягнуто ліміт власних пресетів (200).'); return; }
     loadPreset(p);
     say(isStorageOk() ? `Пресет «${p.name}» збережено.` : 'Збереження недоступне: пресет зникне після закриття сторінки.');
   }
   function saveCur(): void {
     if (!isUser()) return;
-    updateUserTracks(cur.id, tracks, st.bpm);
+    updateUserTracks(cur.id, tracks, st.bpm, custom);
     cur = getUserPresets().find((x) => x.id === cur.id) ?? cur;
     dirty = false;
     paintInfo();
@@ -217,7 +266,7 @@ export function mountStudio(root: HTMLElement): void {
     paintInfo(); nav.render(); say('Пресет перейменовано.');
   }
   function duplicate(): void {
-    const p = duplicateUserPreset({ ...cur, tracks });
+    const p = duplicateUserPreset({ ...cur, tracks, custom });
     if (!p) { say('Досягнуто ліміт власних пресетів (200).'); return; }
     dirty = false;
     loadPreset(p);
@@ -245,8 +294,8 @@ export function mountStudio(root: HTMLElement): void {
       if (!(await confirmDialog(`Імпортувати пресетів: ${plan.fresh.length} (пропущено: ${plan.skipped})${plan.settings ? ' і налаштування' : ''}?`, 'Імпортувати'))) return;
       const n = applyImport(plan);
       if (plan.settings) {
-        Object.assign(st, { ghostOn: plan.settings.ghostOn, mute: plan.settings.mute, solo: plan.settings.solo, volumes: plan.settings.volumes, swing: plan.settings.swing, bpm: plan.settings.bpm });
-        engine.setBpm(st.bpm); transport.sync(); paintMix(); save();
+        Object.assign(st, { ghostOn: plan.settings.ghostOn, mute: plan.settings.mute, solo: plan.settings.solo, volumes: plan.settings.volumes, swing: plan.settings.swing, bpm: plan.settings.bpm, customMute: plan.settings.customMute, customSolo: plan.settings.customSolo });
+        engine.setBpm(st.bpm); transport.sync(); afterModelChange();
       }
       nav.render();
       say(`Імпортовано пресетів: ${n}.`);
@@ -295,14 +344,74 @@ export function mountStudio(root: HTMLElement): void {
   });
 
   // ---------- Збірка ----------
+  // ---------- Код Strudel ----------
+  const panel = createCodePanel({ apply: applyCode });
+  const deskCode = h('div', { class: 'st-deskcode' });
+  const sheetCode = h('div', { class: 'st-sheet' });
+  panel.place(deskCode, sheetCode);
+  let syncQueued = false;
+  function syncCode(): void {
+    if (syncQueued) return;
+    syncQueued = true;
+    requestAnimationFrame(() => { syncQueued = false; panel.setCode(serialize(tracks, custom, st.bpm)); });
+  }
+  /** Код → сітка. Помилка не чіпає ні сітку, ні звук. */
+  function applyCode(text: string): ApplyOutcome {
+    const r = parse(text, custom);
+    if (!r.ok) return { ok: false, errors: r.errors };
+    const bpm = r.bpm ?? st.bpm;
+    if (JSON.stringify([r.tracks, r.custom]) !== JSON.stringify([tracks, custom]) || bpm !== st.bpm) {
+      hist.push(snap());
+      tracks = r.tracks;
+      custom = r.custom;
+      if (bpm !== st.bpm) { st.bpm = bpm; engine.setBpm(bpm); transport.sync(); }
+      afterModelChange();
+      announce('Код застосовано.');
+    }
+    return { ok: true, hints: r.hints };
+  }
+
+  // ---------- Strudel-треки: додавання, стан рушія ----------
+  const addBtn = h('button', { type: 'button', class: 'st-btn st-add', onclick: () => void addCustom() }, '＋ Strudel-трек');
+  const voiceMsg = h('span', { class: 'st-voicemsg', role: 'status' });
+  const retryBtn = h('button', { type: 'button', class: 'st-btn small', hidden: true, onclick: () => voice.retry() }, 'Повторити');
+  const addRow = h('div', { class: 'st-addrow' }, addBtn, voiceMsg, retryBtn);
+  async function addCustom(): Promise<void> {
+    if (custom.length >= MAX_CUSTOM) { say(`Максимум ${MAX_CUSTOM} кастомних треків.`); return; }
+    const raw = await nameDialog('Звук Strudel (наприклад cp, rim, sawtooth, cp:2)', 'cp', 'Додати');
+    if (!raw) return;
+    const m = /^([a-z][a-z0-9_]{0,23})(?::(\d{1,3}))?$/.exec(raw.toLowerCase());
+    if (!m || !SOUND_RE.test(m[1])) { say('Недопустима назва звуку: a-z, 0-9, _, з літери.'); return; }
+    hist.push(snap());
+    custom = [...custom, { id: nextId(custom.map((c) => c.id)), sound: m[1], ...(m[2] && Number(m[2]) ? { variant: Number(m[2]) } : {}), gain: clampGain(1), steps: Array(16).fill(0) }];
+    afterModelChange();
+    say(`Додано трек ${raw}. Торкніться клітинок, щоб задати ритм.`);
+  }
+  function paintVoice(): void {
+    grid.paintAll();
+    paintMixCustom();
+    const sample = custom.find((c) => voice.problem(c.sound));
+    voiceMsg.textContent = voice.state === 'unavailable' ? 'Strudel недоступний: кастомні треки не звучать.'
+      : voice.samples === 'loading' ? 'Завантаження семплів Strudel…'
+      : sample ? (voice.problem(sample.sound) ?? '') : '';
+    retryBtn.hidden = voice.samples !== 'offline';
+  }
+  voice.onChange(paintVoice);
+  window.addEventListener('online', () => voice.retry());
+  const foot = h('footer', { class: 'st-foot' },
+    'Вихідний код — AGPL-3.0-or-later: ', h('a', { href: 'https://github.com/slonofanya/drum', target: '_blank', rel: 'noopener' }, 'github.com/slonofanya/drum'),
+    '. Звуки й редактор: ', h('a', { href: 'https://strudel.cc', target: '_blank', rel: 'noopener' }, 'Strudel'), ' (AGPL). Семпли Strudel завантажуються з мережі лише за потреби.');
+
   const main = h('div', { class: 'st-col' }, topbar,
-    h('main', { class: 'st-scroll', id: 'top' }, hint, h('div', { class: 'st-gridwrap' }, grid.el), tools, mixer, msg, fileIn),
+    h('main', { class: 'st-scroll', id: 'top' }, hint, h('div', { class: 'st-gridwrap' }, grid.el), addRow, tools, deskCode, mixer, msg, fileIn, foot),
+    sheetCode,
     transport.el);
   const drawer = createDrawer(side, overlay, burger, [main]);
   root.append(side, overlay, main);
 
   document.addEventListener('keydown', (e) => {
     const t = e.target as HTMLElement | null;
+    if (t?.closest('.cm-editor')) return; // у редакторі коду — власна історія
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); if (e.shiftKey) redo(); else undo(); return; }
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') { e.preventDefault(); redo(); return; }
     if (t?.closest('input, textarea, select, dialog')) return;
@@ -317,9 +426,12 @@ export function mountStudio(root: HTMLElement): void {
     else if (engine.playing && !raf) { grid.markStep(-1); raf = requestAnimationFrame(loop); }
   });
 
+  gridIds = custom.map((c) => c.id).join(',');
+  grid.rebuild();
   paintMix();
   paintInfo();
   paintHistory();
+  syncCode();
   transport.sync();
   nav.reveal();
   if (!audioSupported()) say('Web Audio не підтримується в цьому браузері: сітку можна редагувати без звуку.');
