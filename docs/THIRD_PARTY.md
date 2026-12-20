@@ -14,3 +14,7 @@
 Рішення спайку: `@strudel/codemirror` не використовується (тягне core/draw/transpiler/vim/emacs); редактор — «голий» CodeMirror 6. Розбір коду — власний (`src/studio/code/parse.ts`), без `eval` і без `@strudel/transpiler`.
 
 Семпли (`cp`, `rim`…) завантажуються з GitHub `tidalcycles/dirt-samples` лише коли в пресеті є семпловий трек.
+
+## Lab, варіант B («Зіграй патерн»)
+
+Сторонніх залежностей немає; весь код (`src/lab/pattern/*`) власний, AGPL-3.0-or-later. Лише Web Audio API / `AnalyserNode` браузера.
