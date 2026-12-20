@@ -44,7 +44,8 @@ export default defineConfig({
     rollupOptions: {
       input: {
         main: fileURLToPath(new URL('./index.html', import.meta.url)),
-        labC: fileURLToPath(new URL('./lab/c/index.html', import.meta.url)),
+        'lab-a': fileURLToPath(new URL('./lab/a/index.html', import.meta.url)),
+        'lab-c': fileURLToPath(new URL('./lab/c/index.html', import.meta.url)),
       },
     },
   },

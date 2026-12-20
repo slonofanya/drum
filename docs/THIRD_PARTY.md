@@ -8,6 +8,7 @@
 | nanostores | MIT | залежність superdough |
 | @codemirror/view, state, commands, language, autocomplete*, lint*, lang-javascript | MIT | редактор коду |
 | @lezer/*, style-mod, w3c-keyname, crelt, @marijn/find-cluster-break | MIT | залежності CodeMirror |
+| meyda 5.6.3 (lab/c, lazy-чанк) | MIT | `amplitudeSpectrum` для детектора ударів у PoC «Слухай» варіант C; підвантажується лише на сторінці `/lab/c/` через `import('meyda')`; чанк ≈16 КБ мін. (≈5 КБ gzip) |
 
 `*` — транзитивно.
 
@@ -15,4 +16,4 @@
 
 Семпли (`cp`, `rim`…) завантажуються з GitHub `tidalcycles/dirt-samples` лише коли в пресеті є семпловий трек.
 
-| meyda 5.6.3 (lab/c, lazy-чанк) | MIT | `amplitudeSpectrum` для детектора ударів у PoC «Слухай» варіант C; підвантажується лише на сторінці `/lab/c/` через `import('meyda')`; чанк ≈16 КБ мін. (≈5 КБ gzip) |
+Lab A (`/lab/a/`): без нових залежностей — власний код (FFT, детектор, UI), AGPL-3.0-or-later.
