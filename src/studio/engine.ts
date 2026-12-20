@@ -104,7 +104,10 @@ export class StudioEngine {
   /** Поточний крок для малювання playhead за часом контексту; -1, якщо нічого не грає. */
   currentStep(): number {
     if (!this.ctx || !this.playing) return -1;
-    const now = this.ctx.currentTime;
+    const c = this.ctx;
+    // Компенсація затримки виводу (Bluetooth тощо), 0…0.5 с.
+    const lat = Math.min(0.5, Math.max(0, (c.outputLatency || 0) + (c.baseLatency || 0)));
+    const now = c.currentTime - lat;
     while (this.queue.length > 1 && this.queue[1].time <= now) this.queue.shift();
     const q = this.queue[0];
     return q && q.time <= now ? q.step : -1;
@@ -135,9 +138,18 @@ export class StudioEngine {
     const ctx = this.ctx;
     const out = this.bus;
     if (!ctx || !out) return;
-    const gain = (peak: number, dur: number) => { const g = ctx.createGain(); this.env(g, t0, Math.max(0.0002, peak * vel), dur); g.connect(out); return g; };
+    const nodes: AudioNode[] = [];
+    let alive = 0;
+    // Розчіплюємо вузли голосу, коли закінчились усі його джерела.
+    const track = <T extends AudioScheduledSourceNode>(src: T): T => {
+      alive++;
+      nodes.push(src);
+      src.addEventListener('ended', () => { if (--alive === 0) for (const n of nodes) n.disconnect(); }, { once: true });
+      return src;
+    };
+    const gain = (peak: number, dur: number) => { const g = ctx.createGain(); this.env(g, t0, Math.max(0.0002, peak * vel), dur); g.connect(out); nodes.push(g); return g; };
     if (t === 'kick') {
-      const o = ctx.createOscillator();
+      const o = track(ctx.createOscillator());
       o.type = 'sine';
       o.frequency.setValueAtTime(160, t0);
       o.frequency.exponentialRampToValueAtTime(52, t0 + 0.04);
@@ -146,31 +158,31 @@ export class StudioEngine {
       o.start(t0); o.stop(t0 + 0.34);
     } else if (t === 'snare' || t === 'ghost') {
       const v = t === 'ghost' ? GHOST_VEL : 1;
-      const o = ctx.createOscillator();
+      const o = track(ctx.createOscillator());
       o.type = 'triangle';
       o.frequency.setValueAtTime(t === 'ghost' ? 260 : 190, t0);
       o.frequency.exponentialRampToValueAtTime(t === 'ghost' ? 170 : 120, t0 + 0.08);
       o.connect(gain(0.55 * v, t === 'ghost' ? 0.07 : 0.14));
       o.start(t0); o.stop(t0 + 0.16);
-      const n = this.noiseSrc(t0, 0.2);
-      const bp = ctx.createBiquadFilter();
+      const n = track(this.noiseSrc(t0, 0.2));
+      const bp = ctx.createBiquadFilter(); nodes.push(bp);
       bp.type = 'bandpass';
       bp.frequency.value = t === 'ghost' ? 2600 : 1800;
       bp.Q.value = 0.8;
       n.connect(bp).connect(gain(0.8 * v, t === 'ghost' ? 0.06 : 0.17));
     } else if (t === 'hat') {
-      const n = this.noiseSrc(t0, 0.06);
-      const hp = ctx.createBiquadFilter();
+      const n = track(this.noiseSrc(t0, 0.06));
+      const hp = ctx.createBiquadFilter(); nodes.push(hp);
       hp.type = 'highpass';
       hp.frequency.value = 7600;
       n.connect(hp).connect(gain(0.45, 0.05));
     } else {
-      const n = this.noiseSrc(t0, 0.26);
-      const bp = ctx.createBiquadFilter();
+      const n = track(this.noiseSrc(t0, 0.26));
+      const bp = ctx.createBiquadFilter(); nodes.push(bp);
       bp.type = 'bandpass';
       bp.frequency.value = 9000;
       bp.Q.value = 0.6;
-      const hp = ctx.createBiquadFilter();
+      const hp = ctx.createBiquadFilter(); nodes.push(hp);
       hp.type = 'highpass';
       hp.frequency.value = 6000;
       n.connect(bp).connect(hp).connect(gain(0.4, 0.24));

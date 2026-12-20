@@ -1,3 +1,4 @@
+import { createWakeLock } from './wakelock';
 import { announce, h } from '../dom';
 import { confirmDialog, nameDialog } from './dialogs';
 import { createDrawer } from './drawer';
@@ -53,8 +54,10 @@ export function mountStudio(root: HTMLElement): void {
     grid.markStep(engine.currentStep());
     raf = requestAnimationFrame(loop);
   };
+  const wake = createWakeLock(() => engine.playing);
   const halt = () => {
     engine.stop();
+    wake.release();
     if (raf) cancelAnimationFrame(raf);
     raf = 0;
     grid.markStep(-1);
@@ -65,6 +68,7 @@ export function mountStudio(root: HTMLElement): void {
     if (!audioSupported()) { say('Web Audio не підтримується в цьому браузері: сітку можна редагувати без звуку.'); return; }
     if (!(await engine.start())) { say('Не вдалося запустити звук.'); return; }
     transport.paint(true);
+    wake.acquire();
     raf = requestAnimationFrame(loop);
     vibrate(10);
     say(engine.state === 'suspended' ? 'Звук може бути вимкнений: перевірте гучність і перемикач «без звуку» на пристрої.' : '');
@@ -306,7 +310,11 @@ export function mountStudio(root: HTMLElement): void {
     else if (e.key === 'ArrowLeft' && !t?.closest('[role=grid], button')) step(-1);
     else if (e.key === 'ArrowRight' && !t?.closest('[role=grid], button')) step(1);
   });
-  document.addEventListener('visibilitychange', () => { if (document.hidden && engine.playing) halt(); });
+  // Звук іде у фоні; rAF зупиняємо у прихованій вкладці й відновлюємо при поверненні.
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { if (raf) cancelAnimationFrame(raf); raf = 0; }
+    else if (engine.playing && !raf) { grid.markStep(-2); raf = requestAnimationFrame(loop); }
+  });
 
   paintMix();
   paintInfo();

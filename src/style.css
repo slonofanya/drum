@@ -78,7 +78,7 @@ button { font: inherit; color: inherit; touch-action: manipulation; }
 
 /* ---------- Сітка ---------- */
 .st-gridwrap { max-width: 64rem; width: 100%; margin: 0 auto; }
-.st-grid { display: flex; flex-direction: column; gap: .7rem; touch-action: none; overscroll-behavior: contain; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.st-grid { contain: layout; display: flex; flex-direction: column; gap: .7rem; touch-action: none; overscroll-behavior: contain; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .st-blk { display: grid; gap: 4px; }
 .st-row { display: grid; grid-template-columns: var(--lab) repeat(8, minmax(0, 1fr)); gap: 4px; align-items: center; }
 .st-lab { font-size: .72rem; font-weight: 700; color: var(--c, var(--mut)); overflow: hidden; text-overflow: ellipsis; }
@@ -96,7 +96,7 @@ button { font: inherit; color: inherit; touch-action: manipulation; }
 .st-cell[data-l='2'] .dot { width: 82%; height: 82%; box-shadow: 0 0 0 2px var(--fg) inset; }
 .st-cell[data-l='3'] { border-style: dashed; border-color: var(--c); }
 .st-cell[data-l='3'] .dot { width: 30%; height: 30%; opacity: .6; }
-.st-cell.now { box-shadow: 0 0 0 2px var(--cy); }
+.st-cell.now { outline: 2px solid var(--cy); outline-offset: -1px; }
 .st-row.silent .st-cell, .st-row.silent .st-lab { opacity: .35; }
 
 /* ---------- Інструменти, мікшер ---------- */
