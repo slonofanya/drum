@@ -1,4 +1,5 @@
 import { clampBpm, cloneTracks, TRACKS, USER_CATEGORY, type Level, type Preset, type Tracks } from './presets';
+import { cloneCustom, sanitizeCustom, type CustomTrack } from './code/custom';
 import { PRESETS_KEY, read, write } from './store';
 
 export const MAX_PRESETS = 200;
@@ -24,9 +25,11 @@ export function sanitizePreset(v: unknown): Preset | null {
   const level = LEVELS.includes(o.level as Level | null) ? (o.level as Level | null) : null;
   const tags = Array.isArray(o.tags) ? o.tags.map((x) => str(x, 30)).filter(Boolean).slice(0, 10) : [];
   const sticking = str(o.sticking, 60);
+  const custom = sanitizeCustom(o.custom);
   return {
     id, name, category: 'Мої пресети', level, style: str(o.style, 30) || 'Custom',
     bpm: typeof o.bpm === 'number' && Number.isFinite(o.bpm) ? clampBpm(o.bpm) : 120, tags, ...(sticking ? { sticking } : {}), tracks,
+    ...(custom.length ? { custom } : {}),
   };
 }
 
@@ -63,15 +66,16 @@ export function renameUserPreset(id: string, name: string): void {
   const n = name.trim().slice(0, 60);
   if (p && n) { p.name = n; persist(); }
 }
-export function updateUserTracks(id: string, tracks: Tracks, bpm: number): boolean {
+export function updateUserTracks(id: string, tracks: Tracks, bpm: number, custom: CustomTrack[] = []): boolean {
   const p = getUserPresets().find((x) => x.id === id);
   if (!p) return false;
   p.tracks = cloneTracks(tracks); p.bpm = clampBpm(bpm);
+  if (custom.length) p.custom = cloneCustom(custom); else delete p.custom;
   persist();
   return true;
 }
 export function duplicateUserPreset(src: Preset): Preset | null {
-  const p: Preset = { ...src, id: newUserId(), name: `${src.name} (копія)`.slice(0, 60), category: USER_CATEGORY, tags: [...src.tags], tracks: cloneTracks(src.tracks) };
+  const p: Preset = { ...src, id: newUserId(), name: `${src.name} (копія)`.slice(0, 60), category: USER_CATEGORY, tags: [...src.tags], tracks: cloneTracks(src.tracks), ...(src.custom?.length ? { custom: cloneCustom(src.custom) } : {}) };
   return addUserPreset(p) ? p : null;
 }
 export function deleteUserPreset(id: string): void {

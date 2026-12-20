@@ -1,3 +1,5 @@
+import type { CustomTrack } from './code/custom';
+
 export const TRACKS = ['ride', 'hat', 'snare', 'ghost', 'kick'] as const;
 export type TrackId = (typeof TRACKS)[number];
 export type Tracks = Record<TrackId, number[]>;
@@ -14,6 +16,8 @@ export interface Preset {
   sticking?: string;
   hint?: string;
   tracks: Tracks;
+  /** Кастомні Strudel-треки (опційно). */
+  custom?: CustomTrack[];
 }
 
 export const LEVEL_LABEL: Record<Level, string> = { beginner: 'Beginner', intermediate: 'Intermediate', advanced: 'Advanced' };

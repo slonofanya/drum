@@ -130,6 +130,40 @@ dialog.dlg::backdrop { background: rgba(0, 0, 0, .65); }
 .dlg .st-input { width: 100%; }
 .st-err { color: var(--err); margin: .3rem 0 0; min-height: 1.2em; font-size: .85rem; }
 
+
+/* ---------- Кастомні Strudel-треки ---------- */
+.st-sep { grid-column: 1 / -1; font-size: .66rem; letter-spacing: .08em; text-transform: uppercase; color: #a78bfa; border-top: 1px solid #a78bfa66; padding-top: 2px; min-height: 1.1rem; }
+.st-addrow { max-width: 64rem; width: 100%; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.st-voicemsg { color: var(--mut); font-size: .8rem; flex: 1; min-width: 0; }
+.st-mixrow.custom { grid-template-columns: 3.5rem 44px 44px 1fr; }
+.st-mixinfo { display: flex; align-items: center; justify-content: space-between; gap: .4rem; font-size: .75rem; color: var(--mut); min-width: 0; }
+.st-mixinfo span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---------- Код Strudel ---------- */
+.st-deskcode { max-width: 64rem; width: 100%; margin: 0 auto; }
+.st-code { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.st-code-head { width: 100%; min-height: 44px; display: flex; align-items: center; gap: .6rem; padding: 0 .8rem; background: none; border: 0; cursor: pointer; text-align: left; }
+.st-code-title { font: 700 .9rem ui-monospace, Menlo, Consolas, monospace; color: var(--cy); }
+.st-code-status { flex: 1; min-width: 0; font-size: .78rem; color: var(--mut); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.st-code[data-state='err'] .st-code-status { color: var(--err); }
+.st-code[data-state='dirty'] .st-code-status { color: var(--cy); }
+.st-code-caret { transition: transform .15s; }
+.st-code.open .st-code-caret { transform: rotate(180deg); }
+.st-code-body { padding: 0 .6rem .6rem; display: grid; gap: .4rem; }
+.st-code-host { min-height: 9rem; max-height: 24rem; overflow: auto; border: 1px solid var(--ui-line); border-radius: 8px; background: var(--bg); color: var(--mut); font-size: .85rem; }
+.st-code-msg { margin: 0; font-size: .8rem; color: var(--mut); min-height: 1.2em; overflow-wrap: anywhere; }
+.st-code-msg.err { color: var(--err); }
+.st-code-actions { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; }
+.st-code-apply { min-height: 48px; padding-inline: 1.4rem; }
+.st-code-keys { font-size: .72rem; color: var(--mut); }
+.st-sheet { flex: none; }
+.st-sheet:empty { display: none; }
+.st-sheet .st-code { border-radius: 14px 14px 0 0; border-bottom: 0; }
+.st-sheet .st-code-body { max-height: 50vh; overflow-y: auto; }
+.st-sheet .st-code-host { min-height: 7rem; max-height: 28vh; }
+.st-foot { max-width: 64rem; margin: 0 auto; padding-bottom: .6rem; font-size: .75rem; color: var(--mut); overflow-wrap: anywhere; }
+.st-foot a { color: var(--cy); }
+
 /* ---------- Адаптив ---------- */
 @media (max-width: 899px) {
   .st-side { position: fixed; z-index: 40; inset: 0 auto 0 0; width: min(86vw, 340px); transform: translateX(-102%); transition: transform .22s ease; box-shadow: 4px 0 24px #000a; touch-action: pan-y; }
