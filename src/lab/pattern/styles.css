@@ -1,0 +1,40 @@
+:root { color-scheme: dark; --bg:#0f1115; --card:#181b22; --fg:#e8eaed; --mut:#9aa0aa; --ln:#2a2f3a; --g:#22c55e; --y:#eab308; --r:#ef4444; --ac:#3b82f6; }
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.4 system-ui, sans-serif; overflow-x: hidden; }
+#app { max-width: 720px; margin: 0 auto; padding: 12px 12px 40px; }
+.hd h1 { margin: 4px 0 0; font-size: 22px; } .hd small { color: var(--mut); }
+.card { background: var(--card); border: 1px solid var(--ln); border-radius: 12px; padding: 12px; margin: 12px 0; }
+.card h2 { margin: 0 0 8px; font-size: 17px; }
+.err { border-color: var(--r); color: #fecaca; } .hint { color: var(--mut); font-size: 14px; margin: 6px 0; } .hint.err { color: #fca5a5; } .foot { text-align: center; }
+.btn { min-height: 44px; min-width: 44px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--ln); background: #232733; color: var(--fg); font: inherit; cursor: pointer; }
+.btn.primary { background: var(--ac); border-color: var(--ac); color: #fff; } .btn.danger { background: #b91c1c; border-color: #b91c1c; } .btn.sm { padding: 0 10px; }
+.btn:disabled { opacity: .45; cursor: default; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; } .col { display: flex; flex-direction: column; gap: 8px; margin: 8px 0; }
+.sticky { position: sticky; bottom: 0; background: var(--bg); padding: 8px 0; }
+.inp { width: 100%; min-height: 44px; margin: 4px 0; padding: 0 10px; border-radius: 10px; border: 1px solid var(--ln); background: #0c0e12; color: var(--fg); font: inherit; } .inp.num { width: 90px; }
+.fld { display: flex; align-items: center; gap: 8px; min-height: 44px; flex-wrap: wrap; } .fld span { flex: 1 1 100%; color: var(--mut); font-size: 14px; } .fld input[type=range] { flex: 1; min-height: 44px; } .fld output { min-width: 56px; text-align: right; }
+.tgl { display: flex; align-items: center; gap: 10px; min-height: 44px; } .tgl input { width: 24px; height: 24px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; } .chip { min-height: 44px; padding: 0 12px; border-radius: 22px; border: 1px solid var(--ln); background: #232733; color: var(--fg); font: inherit; } .chip.on { background: var(--ac); border-color: var(--ac); }
+.topbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; } .banner { flex: 1 1 100%; color: var(--mut); font-size: 13px; } .banner:empty { display: none; }
+.rec { flex: 1; font-weight: 600; } .rec.on::before { content: ''; display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--r); margin-right: 8px; animation: pulse 1.2s infinite; }
+@keyframes pulse { 50% { opacity: .25; } }
+.bar-label { font-weight: 600; margin-bottom: 8px; }
+.pgrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.cell { position: relative; min-height: 64px; border-radius: 10px; border: 1px solid var(--ln); background: #12151b; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 13px; color: var(--mut); }
+.cell .lbl { font-size: 15px; font-weight: 600; } .cell .dev { font-size: 12px; min-height: 14px; }
+.cell.exp { color: #fff; border-color: #fff4; background: #232733; } .cell.exp.green { background: #14532d; border-color: var(--g); } .cell.exp.yellow { background: #713f12; border-color: var(--y); } .cell.exp.red { background: #7f1d1d; border-color: var(--r); }
+.cell.now { outline: 2px solid var(--ac); }
+.cell .marks { position: absolute; inset: 0; pointer-events: none; } .mk { position: absolute; bottom: 4px; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: #9aa0aa; } .mk.flam { background: transparent; border: 2px solid #9aa0aa; }
+.legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 12px; color: var(--mut); margin: 8px 0; } .lg::before { content: ''; display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 4px; background: #9aa0aa; } .lg.g::before { background: var(--g); } .lg.y::before { background: var(--y); } .lg.r::before { background: var(--r); } .lg.x::before { border-radius: 50%; }
+.strip { display: flex; gap: 6px; } .tile { flex: 1; min-height: 48px; border-radius: 8px; background: #232733; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 13px; border: 2px solid transparent; }
+.tile.g { background: #14532d; } .tile.y { background: #713f12; } .tile.r { background: #7f1d1d; } .tile.cur { border-color: var(--ac); }
+.meter { position: relative; height: 14px; background: #0c0e12; border-radius: 7px; overflow: hidden; } .meter i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--g); width: 0; } .meter u { position: absolute; top: 0; bottom: 0; width: 2px; background: #f59e0b; }
+.warn-loud { color: #fca5a5; font-size: 12px; display: block; min-height: 16px; } .wave { width: 100%; height: 120px; background: #0c0e12; border-radius: 8px; display: block; }
+.stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; } .stat { background: #12151b; border-radius: 10px; padding: 8px 10px; } .stat b { display: block; font-size: 20px; } .stat span { color: var(--mut); font-size: 12px; } .stat.big { grid-column: 1 / -1; } .stat.big b { font-size: 34px; }
+.stat.g b { color: var(--g); } .stat.y b { color: var(--y); } .stat.r b { color: var(--r); }
+.hist { display: flex; align-items: flex-end; gap: 4px; height: 100px; margin: 8px 0; } .hb { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; } .hb i { display: block; width: 100%; background: var(--ac); border-radius: 3px 3px 0 0; min-height: 1px; } .hb.mid i { background: var(--g); } .hb small { font-size: 9px; color: var(--mut); }
+.hist-list { padding-left: 18px; font-size: 13px; color: var(--mut); }
+.res { font-size: 14px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+@media (min-width: 720px) { .pgrid { gap: 8px; } .cell { min-height: 80px; } .stats { grid-template-columns: repeat(3, 1fr); } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
