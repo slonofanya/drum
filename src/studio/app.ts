@@ -45,6 +45,8 @@ export function mountStudio(root: HTMLElement): void {
     begin: () => { hist.push(tracks); markDirty(); paintHistory(); },
     set: (t, i, l) => { tracks[t][i] = l; if (l) void engine.preview(t, l); },
     silent,
+    muted: (t) => st.mute[t],
+    toggleMute: (t) => { st.mute[t] = !st.mute[t]; paintMix(); save(); },
   });
 
   // ---------- Транспорт ----------

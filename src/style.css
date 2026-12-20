@@ -5,7 +5,7 @@
   --fg: #e6ebf5; --mut: #a9b6d0; --cy: #22d3ee; --err: #ff9aa2;
   --sat: env(safe-area-inset-top, 0px); --sab: env(safe-area-inset-bottom, 0px);
   --sal: env(safe-area-inset-left, 0px); --sar: env(safe-area-inset-right, 0px);
-  --lab: 3.1rem; --pad: .6rem;
+  --lab: 5rem; --pad: .6rem;
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; }
@@ -82,6 +82,9 @@ button { font: inherit; color: inherit; touch-action: manipulation; }
 .st-blk { display: grid; gap: 4px; }
 .st-row { display: grid; grid-template-columns: var(--lab) repeat(8, minmax(0, 1fr)); gap: 4px; align-items: center; }
 .st-lab { font-size: .72rem; font-weight: 700; color: var(--c, var(--mut)); overflow: hidden; text-overflow: ellipsis; }
+.st-lab { display: flex; align-items: center; justify-content: space-between; gap: 2px; }
+.st-labname { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: .68rem; }
+.st-rowmute { flex: none; width: 40px; min-width: 40px; height: 40px; min-height: 40px; padding: 0; }
 .st-head .st-lab { color: var(--mut); }
 .st-step-lab { text-align: center; font: .72rem ui-monospace, Menlo, Consolas, monospace; color: var(--mut); }
 .st-step-lab.beat { color: var(--fg); font-weight: 700; }
@@ -97,7 +100,8 @@ button { font: inherit; color: inherit; touch-action: manipulation; }
 .st-cell[data-l='3'] { border-style: dashed; border-color: var(--c); }
 .st-cell[data-l='3'] .dot { width: 30%; height: 30%; opacity: .6; }
 .st-cell.now { outline: 2px solid var(--cy); outline-offset: -1px; }
-.st-row.silent .st-cell, .st-row.silent .st-lab { opacity: .35; }
+.st-row.silent .st-cell, .st-row.silent .st-labname { opacity: .35; }
+.st-row.silent .st-rowmute { opacity: .8; }
 
 /* ---------- Інструменти, мікшер ---------- */
 .st-tools { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .4rem; max-width: 64rem; width: 100%; margin: 0 auto; }
@@ -148,5 +152,5 @@ dialog.dlg::backdrop { background: rgba(0, 0, 0, .65); }
 }
 /* Телефон: клітинки не нижче 44px за висотою (тач-ціль), на вузьких екранах зменшуємо лише підпис доріжки. */
 @media (max-width: 699px) { .st-cell { height: 48px; } }
-@media (max-width: 359px) { :root { --lab: 2.6rem; } }
+@media (max-width: 359px) { :root { --lab: 4.6rem; } }
 @media (max-height: 520px) and (orientation: landscape) { .st-info { display: none; } }

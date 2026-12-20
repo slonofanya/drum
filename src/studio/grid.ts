@@ -17,6 +17,10 @@ export interface GridHooks {
   set: (t: TrackId, i: number, level: number) => void;
   /** Стан доріжки для затемнення: true, якщо вона не звучить. */
   silent: (t: TrackId) => boolean;
+  /** Чи доріжка вимкнена кнопкою mute. */
+  muted: (t: TrackId) => boolean;
+  /** Перемикає mute доріжки. */
+  toggleMute: (t: TrackId) => void;
 }
 
 export interface Grid {
@@ -30,6 +34,7 @@ export function createGrid(hooks: GridHooks): Grid {
   const cells = new Map<string, HTMLButtonElement>();
   const cols: HTMLElement[][] = Array.from({ length: 16 }, () => []);
   const rows = new Map<TrackId, HTMLElement[]>(TRACKS.map((t) => [t, []]));
+  const muteBtns: HTMLButtonElement[] = [];
   let active: [number, number] = [0, 0];
   let shown = -1;
 
@@ -46,6 +51,7 @@ export function createGrid(hooks: GridHooks): Grid {
       for (let i = 0; i < 16; i++) paintCell(t, i);
       for (const r of rows.get(t)!) r.classList.toggle('silent', hooks.silent(t));
     }
+    for (const b of muteBtns) b.setAttribute('aria-pressed', String(hooks.muted(b.dataset.t as TrackId)));
   };
   const markStep = (s: number): void => {
     if (s === shown) return;
@@ -66,7 +72,9 @@ export function createGrid(hooks: GridHooks): Grid {
     }
     blk.append(head);
     TRACKS.forEach((t, r) => {
-      const row = h('div', { class: 'st-row', role: 'row', style: `--c:${ROW_COLOR[t]}` }, h('div', { class: 'st-lab', role: 'rowheader', title: TRACK_LABEL[t] }, TRACK_SHORT[t]));
+      const mb = h('button', { type: 'button', class: 'st-btn st-ms st-rowmute', 'data-t': t, 'aria-pressed': 'false', 'aria-label': `Mute: ${TRACK_LABEL[t]}`, onclick: () => hooks.toggleMute(t) }, 'M');
+      muteBtns.push(mb);
+      const row = h('div', { class: 'st-row', role: 'row', style: `--c:${ROW_COLOR[t]}` }, h('div', { class: 'st-lab', role: 'rowheader', title: TRACK_LABEL[t] }, h('span', { class: 'st-labname' }, TRACK_SHORT[t]), mb));
       rows.get(t)!.push(row);
       for (let k = 0; k < 8; k++) {
         const i = b * 8 + k;
