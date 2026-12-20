@@ -143,6 +143,7 @@ export function mountStudio(root: HTMLElement): void {
   const copyBtn = tb('Копія', 'Копіювати патерн', () => { clip = cloneTracks(tracks); pasteBtn.disabled = false; say('Патерн скопійовано.'); });
   const pasteBtn = tb('Вставити', 'Вставити патерн', () => { if (clip) edit(cloneTracks(clip), 'Патерн вставлено.'); });
   pasteBtn.disabled = true;
+  const ghostBtn = h('button', { type: 'button', class: 'st-btn st-tool', onclick: () => { st.ghostOn = !st.ghostOn; paintMix(); save(); } });
   const tools = h('div', { class: 'st-tools', role: 'group', 'aria-label': 'Інструменти патерну' },
     undoBtn, redoBtn, copyBtn, pasteBtn,
     tb('◀', 'Зсунути вліво', () => edit(shift(tracks, -1), 'Зсув вліво.', custom.map((c) => shiftC(c, -1)))),
@@ -182,7 +183,6 @@ export function mountStudio(root: HTMLElement): void {
   }
 
   // ---------- Гост-ноти та перемальовка ----------
-  const ghostBtn = h('button', { type: 'button', class: 'st-btn st-tool', onclick: () => { st.ghostOn = !st.ghostOn; paintMix(); save(); } });
   function paintMix(): void {
     ghostBtn.textContent = `Гост-ноти: ${st.ghostOn ? 'УВІМК' : 'ВИМК'}`;
     ghostBtn.setAttribute('aria-pressed', String(st.ghostOn));
