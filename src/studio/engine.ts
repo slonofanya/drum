@@ -1,5 +1,5 @@
 import { clampBpm, TRACKS, type TrackId, type Tracks } from './presets';
-import type { Flags, Volumes } from './store';
+import type { Flags } from './store';
 import { sampleBased, type CustomTrack } from './code/custom';
 import { voice } from './code/strudelVoice';
 
@@ -9,7 +9,7 @@ const TICK_MS = 25;
 const GHOST_VEL = 0.22;
 
 export interface Mix {
-  ghostOn: boolean; mute: Flags; solo: Flags; volumes: Volumes; swing: number;
+  ghostOn: boolean; mute: Flags; solo: Flags; swing: number;
   customMute: Record<string, boolean>; customSolo: Record<string, boolean>;
 }
 
@@ -129,7 +129,7 @@ export class StudioEngine {
   private schedule(step: number, time: number, dur: number): void {
     const tracks = this.getTracks();
     const mix = this.getMix();
-    for (const t of TRACKS) if (tracks[t][step] && audible(t, mix)) this.voice(t, time, (LEVEL_VEL[tracks[t][step]] ?? 1) * mix.volumes[t]);
+    for (const t of TRACKS) if (tracks[t][step] && audible(t, mix)) this.voice(t, time, (LEVEL_VEL[tracks[t][step]] ?? 1));
     for (const c of this.getCustom()) if (c.steps[step] && audibleCustom(c.id, mix)) voice.play(c, time, dur);
   }
 
@@ -149,7 +149,7 @@ export class StudioEngine {
   async preview(t: TrackId, level = 1): Promise<void> {
     if (!(await this.ensure()) || !this.ctx) return;
     if (!audible(t, this.getMix())) return;
-    this.voice(t, this.ctx.currentTime + 0.005, (LEVEL_VEL[level] ?? 1) * this.getMix().volumes[t]);
+    this.voice(t, this.ctx.currentTime + 0.005, (LEVEL_VEL[level] ?? 1));
   }
 
   /** Прев'ю кастомного треку. */
