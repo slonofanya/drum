@@ -40,4 +40,12 @@ function swPrecache(): Plugin {
 export default defineConfig({
   base: BASE,
   plugins: [swPrecache()],
+  build: {
+    rollupOptions: {
+      input: {
+        main: fileURLToPath(new URL('./index.html', import.meta.url)),
+        labC: fileURLToPath(new URL('./lab/c/index.html', import.meta.url)),
+      },
+    },
+  },
 });

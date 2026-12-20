@@ -20,6 +20,7 @@
     "@codemirror/state": "^6.7.6",
     "@codemirror/view": "^6.44.3",
     "@lezer/highlight": "^1.2.5",
+    "meyda": "^5.6.3",
     "superdough": "^1.4.0"
   },
   "license": "AGPL-3.0-or-later",
