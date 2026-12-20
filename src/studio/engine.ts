@@ -1,12 +1,12 @@
 import { clampBpm, TRACKS, type TrackId, type Tracks } from './presets';
-import type { Flags } from './store';
+import type { Flags, Volumes } from './store';
 
 const LOOKAHEAD = 0.1; // секунд
 const LOOKAHEAD_HIDDEN = 1.2; // секунд, коли вкладка прихована (таймери тротляться до ~1 с)
 const TICK_MS = 25;
 const GHOST_VEL = 0.22;
 
-export interface Mix { ghostOn: boolean; mute: Flags; solo: Flags; swing: number }
+export interface Mix { ghostOn: boolean; mute: Flags; solo: Flags; volumes: Volumes; swing: number }
 
 /** Множник гучності за рівнем клітинки: 1 звичайна, 2 акцент, 3 тиха. */
 export const LEVEL_VEL = [0, 1, 1.3, 0.35];
@@ -108,7 +108,7 @@ export class StudioEngine {
   private schedule(step: number, time: number): void {
     const tracks = this.getTracks();
     const mix = this.getMix();
-    for (const t of TRACKS) if (tracks[t][step] && audible(t, mix)) this.voice(t, time, LEVEL_VEL[tracks[t][step]] ?? 1);
+    for (const t of TRACKS) if (tracks[t][step] && audible(t, mix)) this.voice(t, time, (LEVEL_VEL[tracks[t][step]] ?? 1) * mix.volumes[t]);
   }
 
   /** Поточний крок для малювання playhead за часом контексту; -1, якщо нічого не грає. */
@@ -127,7 +127,7 @@ export class StudioEngine {
   async preview(t: TrackId, level = 1): Promise<void> {
     if (!(await this.ensure()) || !this.ctx) return;
     if (!audible(t, this.getMix())) return;
-    this.voice(t, this.ctx.currentTime + 0.005, LEVEL_VEL[level] ?? 1);
+    this.voice(t, this.ctx.currentTime + 0.005, (LEVEL_VEL[level] ?? 1) * this.getMix().volumes[t]);
   }
 
   private env(g: GainNode, t0: number, peak: number, dur: number): void {

@@ -5,10 +5,10 @@ import { createDrawer } from './drawer';
 import { History, randomize, shift } from './edit';
 import { audioSupported, StudioEngine } from './engine';
 import { applyImport, download, exportFileName, exportJson, parseImport } from './exchange';
-import { createGrid, vibrate } from './grid';
+import { createGrid, ROW_COLOR, TRACK_SHORT, vibrate } from './grid';
 import { createNavigator } from './navigator';
 import {
-  BUILTIN, LEVEL_LABEL, TRACKS, USER_CATEGORY, cloneTracks, emptyTracks, flatOrder,
+  BUILTIN, LEVEL_LABEL, TRACKS, TRACK_LABEL, USER_CATEGORY, cloneTracks, emptyTracks, flatOrder,
   type Preset, type TrackId, type Tracks,
 } from './presets';
 import { clampSwing, defaults, eraseStudio, isStorageOk, loadStudio, saveStudio, DEFAULT_PRESET } from './store';
@@ -139,13 +139,27 @@ export function mountStudio(root: HTMLElement): void {
   function paintHistory(): void { undoBtn.disabled = !hist.canUndo; redoBtn.disabled = !hist.canRedo; }
   function markDirty(): void { dirty = true; dirtyTag.hidden = false; }
 
-  // ---------- Гост-ноти та стан доріжок ----------
-  const ghostBtn = h('button', { type: 'button', class: 'st-btn st-ghost', onclick: () => { st.ghostOn = !st.ghostOn; paintMix(); save(); } });
+  // ---------- Мікшер ----------
+  const mixRows = TRACKS.map((t) => {
+    const m = h('button', { type: 'button', class: 'st-btn st-ms', 'aria-label': `Mute: ${TRACK_LABEL[t]}`, onclick: () => { st.mute[t] = !st.mute[t]; paintMix(); save(); } }, 'M');
+    const s = h('button', { type: 'button', class: 'st-btn st-ms solo', 'aria-label': `Solo: ${TRACK_LABEL[t]}`, onclick: () => { st.solo[t] = !st.solo[t]; paintMix(); save(); } }, 'S');
+    const v = h('input', { type: 'range', min: 0, max: 100, step: 1, class: 'st-range', 'aria-label': `Гучність: ${TRACK_LABEL[t]}` });
+    v.addEventListener('input', () => { st.volumes[t] = Number(v.value) / 100; });
+    v.addEventListener('change', save);
+    return { t, m, s, v, row: h('div', { class: 'st-mixrow', style: `--c:${ROW_COLOR[t]}` }, h('span', { class: 'st-mixname' }, TRACK_SHORT[t]), m, s, v) };
+  });
+  const ghostBtn = h('button', { type: 'button', class: 'st-btn', onclick: () => { st.ghostOn = !st.ghostOn; paintMix(); save(); } });
   function paintMix(): void {
+    for (const r of mixRows) {
+      r.m.setAttribute('aria-pressed', String(st.mute[r.t]));
+      r.s.setAttribute('aria-pressed', String(st.solo[r.t]));
+      r.v.value = String(Math.round(st.volumes[r.t] * 100));
+    }
     ghostBtn.textContent = `Гост-ноти: ${st.ghostOn ? 'УВІМК' : 'ВИМК'}`;
     ghostBtn.setAttribute('aria-pressed', String(st.ghostOn));
     grid.paintAll();
   }
+  const mixer = h('details', { class: 'st-details' }, h('summary', {}, 'Мікшер: mute · solo · гучність'), ...mixRows.map((r) => r.row), ghostBtn);
 
   // ---------- Пресет ----------
   function paintInfo(): void {
@@ -235,7 +249,7 @@ export function mountStudio(root: HTMLElement): void {
       if (!(await confirmDialog(`Імпортувати пресетів: ${plan.fresh.length} (пропущено: ${plan.skipped})${plan.settings ? ' і налаштування' : ''}?`, 'Імпортувати'))) return;
       const n = applyImport(plan);
       if (plan.settings) {
-        Object.assign(st, { ghostOn: plan.settings.ghostOn, mute: plan.settings.mute, solo: plan.settings.solo, swing: plan.settings.swing, bpm: plan.settings.bpm });
+        Object.assign(st, { ghostOn: plan.settings.ghostOn, mute: plan.settings.mute, solo: plan.settings.solo, volumes: plan.settings.volumes, swing: plan.settings.swing, bpm: plan.settings.bpm });
         engine.setBpm(st.bpm); transport.sync(); paintMix(); save();
       }
       nav.render();
@@ -286,7 +300,7 @@ export function mountStudio(root: HTMLElement): void {
 
   // ---------- Збірка ----------
   const main = h('div', { class: 'st-col' }, topbar,
-    h('main', { class: 'st-scroll', id: 'top' }, hint, h('div', { class: 'st-gridwrap' }, grid.el), tools, ghostBtn, msg, fileIn),
+    h('main', { class: 'st-scroll', id: 'top' }, hint, h('div', { class: 'st-gridwrap' }, grid.el), tools, mixer, msg, fileIn),
     transport.el);
   const drawer = createDrawer(side, overlay, burger, [main]);
   root.append(side, overlay, main);

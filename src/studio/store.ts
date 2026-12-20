@@ -5,15 +5,17 @@ export const PRESETS_KEY = 'drum:studio:presets:v1';
 export const UI_KEY = 'drum:studio:ui:v1';
 
 export type Flags = Record<TrackId, boolean>;
+export type Volumes = Record<TrackId, number>;
 export interface StudioState {
-  v: 1; presetId: string; bpm: number; ghostOn: boolean; mute: Flags; solo: Flags; swing: number;
+  v: 1; presetId: string; bpm: number; ghostOn: boolean; mute: Flags; solo: Flags; swing: number; volumes: Volumes;
 }
 
 const flags = (): Flags => ({ ride: false, hat: false, snare: false, ghost: false, kick: false });
+const vols = (): Volumes => ({ ride: 1, hat: 1, snare: 1, ghost: 1, kick: 1 });
 export const DEFAULT_PRESET = '2s-ghost';
 export const SWING_MAX = 60;
 export const defaults = (): StudioState => ({
-  v: 1, presetId: DEFAULT_PRESET, bpm: 174, ghostOn: true, mute: flags(), solo: flags(), swing: 0,
+  v: 1, presetId: DEFAULT_PRESET, bpm: 174, ghostOn: true, mute: flags(), solo: flags(), swing: 0, volumes: vols(),
 });
 
 function probe(): boolean {
@@ -39,13 +41,19 @@ function sanFlags(v: unknown): Flags {
   for (const t of TRACKS) f[t] = o[t] === true;
   return f;
 }
+function sanVols(v: unknown): Volumes {
+  const o = (v && typeof v === 'object' ? v : {}) as Record<string, unknown>;
+  const r = vols();
+  for (const t of TRACKS) { const n = o[t]; if (typeof n === 'number' && Number.isFinite(n)) r[t] = Math.min(1, Math.max(0, n)); }
+  return r;
+}
 export const clampSwing = (n: number): number => (Number.isFinite(n) ? Math.min(SWING_MAX, Math.max(0, Math.round(n))) : 0);
 
 export function sanitizeState(p: Record<string, unknown>): StudioState | null {
   if (!p || p.v !== 1 || typeof p.presetId !== 'string' || typeof p.bpm !== 'number' || !Number.isFinite(p.bpm)) return null;
   return {
     v: 1, presetId: p.presetId.slice(0, 80), bpm: clampBpm(p.bpm), ghostOn: p.ghostOn !== false,
-    mute: sanFlags(p.mute), solo: sanFlags(p.solo), swing: clampSwing(Number(p.swing ?? 0)),
+    mute: sanFlags(p.mute), solo: sanFlags(p.solo), swing: clampSwing(Number(p.swing ?? 0)), volumes: sanVols(p.volumes),
   };
 }
 
