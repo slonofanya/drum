@@ -21,6 +21,10 @@ export interface GridHooks {
   muted: (t: TrackId) => boolean;
   /** Перемикає mute доріжки. */
   toggleMute: (t: TrackId) => void;
+  /** Чи доріжка в solo. */
+  soloed: (t: TrackId) => boolean;
+  /** Перемикає solo доріжки. */
+  toggleSolo: (t: TrackId) => void;
 }
 
 export interface Grid {
@@ -34,7 +38,7 @@ export function createGrid(hooks: GridHooks): Grid {
   const cells = new Map<string, HTMLButtonElement>();
   const cols: HTMLElement[][] = Array.from({ length: 16 }, () => []);
   const rows = new Map<TrackId, HTMLElement[]>(TRACKS.map((t) => [t, []]));
-  const muteBtns: HTMLButtonElement[] = [];
+  const ctlBtns: HTMLButtonElement[] = [];
   let active: [number, number] = [0, 0];
   let shown = -1;
 
@@ -51,7 +55,10 @@ export function createGrid(hooks: GridHooks): Grid {
       for (let i = 0; i < 16; i++) paintCell(t, i);
       for (const r of rows.get(t)!) r.classList.toggle('silent', hooks.silent(t));
     }
-    for (const b of muteBtns) b.setAttribute('aria-pressed', String(hooks.muted(b.dataset.t as TrackId)));
+    for (const b of ctlBtns) {
+      const t = b.dataset.t as TrackId;
+      b.setAttribute('aria-pressed', String(b.classList.contains('solo') ? hooks.soloed(t) : hooks.muted(t)));
+    }
   };
   const markStep = (s: number): void => {
     if (s === shown) return;
@@ -73,8 +80,9 @@ export function createGrid(hooks: GridHooks): Grid {
     blk.append(head);
     TRACKS.forEach((t, r) => {
       const mb = h('button', { type: 'button', class: 'st-btn st-ms st-rowmute', 'data-t': t, 'aria-pressed': 'false', 'aria-label': `Mute: ${TRACK_LABEL[t]}`, onclick: () => hooks.toggleMute(t) }, 'M');
-      muteBtns.push(mb);
-      const row = h('div', { class: 'st-row', role: 'row', style: `--c:${ROW_COLOR[t]}` }, h('div', { class: 'st-lab', role: 'rowheader', title: TRACK_LABEL[t] }, h('span', { class: 'st-labname' }, TRACK_SHORT[t]), mb));
+      const sb = h('button', { type: 'button', class: 'st-btn st-ms solo st-rowmute', 'data-t': t, 'aria-pressed': 'false', 'aria-label': `Solo: ${TRACK_LABEL[t]}`, onclick: () => hooks.toggleSolo(t) }, 'S');
+      ctlBtns.push(mb, sb);
+      const row = h('div', { class: 'st-row', role: 'row', style: `--c:${ROW_COLOR[t]}` }, h('div', { class: 'st-lab', role: 'rowheader', title: TRACK_LABEL[t] }, h('span', { class: 'st-labname' }, TRACK_SHORT[t]), mb, sb));
       rows.get(t)!.push(row);
       for (let k = 0; k < 8; k++) {
         const i = b * 8 + k;
