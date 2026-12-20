@@ -40,4 +40,12 @@ function swPrecache(): Plugin {
 export default defineConfig({
   base: BASE,
   plugins: [swPrecache()],
+  build: {
+    rollupOptions: {
+      input: {
+        main: resolve(fileURLToPath(new URL('.', import.meta.url)), 'index.html'),
+        listenGame: resolve(fileURLToPath(new URL('.', import.meta.url)), 'lab/listen-game/index.html'),
+      },
+    },
+  },
 });
