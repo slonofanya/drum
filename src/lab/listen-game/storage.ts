@@ -20,7 +20,7 @@ const num = (k: string, d: number, lo: number, hi: number): number => {
 
 export type Difficulty = 'easy' | 'normal' | 'hard';
 export const DIFF: Record<Difficulty, { label: string; tol: number }> = {
-  easy: { label: 'Легко', tol: 80 }, normal: { label: 'Норма', tol: 45 }, hard: { label: 'Складно', tol: 30 },
+  easy: { label: 'Легко', tol: 80 }, normal: { label: 'Норма', tol: 50 }, hard: { label: 'Складно', tol: 30 },
 };
 export interface Noise { path: string; v: [number, number, number] }
 
