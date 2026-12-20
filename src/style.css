@@ -99,7 +99,7 @@ button { font: inherit; color: inherit; touch-action: manipulation; }
 .st-row.muted .st-cell { opacity: .3; filter: grayscale(1); }
 .st-lab { display: flex; align-items: center; gap: 2px; min-width: 0; }
 .st-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.st-lab { position: relative; min-height: 48px; align-items: flex-start; }
+.st-lab { position: relative; min-height: 54px; align-items: flex-start; }
 .st-lab .st-name { position: absolute; left: 0; right: 0; bottom: 0; font-size: .55rem; line-height: 8px; pointer-events: none; }
 .st-gm { flex: none; width: 40px; height: 40px; padding: 0; font-size: .8rem; font-weight: 700; border-radius: 8px; border: 1px solid var(--ui-line); background: var(--card); color: var(--fg); cursor: pointer; touch-action: manipulation; }
 .st-gm.mute[aria-pressed='true'] { color: var(--err); border-color: var(--err); }
