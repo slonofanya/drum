@@ -5,7 +5,7 @@
   --fg: #e6ebf5; --mut: #a9b6d0; --cy: #22d3ee; --err: #ff9aa2;
   --sat: env(safe-area-inset-top, 0px); --sab: env(safe-area-inset-bottom, 0px);
   --sal: env(safe-area-inset-left, 0px); --sar: env(safe-area-inset-right, 0px);
-  --lab: 3.1rem; --pad: .6rem;
+  --lab: 5rem; --pad: .6rem;
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; }
@@ -97,7 +97,12 @@ button { font: inherit; color: inherit; touch-action: manipulation; }
 .st-cell[data-l='3'] { border-style: dashed; border-color: var(--c); }
 .st-cell[data-l='3'] .dot { width: 30%; height: 30%; opacity: .6; }
 .st-cell.now { outline: 2px solid var(--cy); outline-offset: -1px; }
-.st-row.silent .st-cell, .st-row.silent .st-lab { opacity: .35; }
+.st-row.silent .st-cell, .st-row.silent .st-name { opacity: .35; }
+.st-row.muted .st-cell { opacity: .3; filter: grayscale(1); }
+.st-lab { display: flex; align-items: center; gap: 2px; min-width: 0; }
+.st-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.st-gm { flex: none; width: 40px; height: 40px; margin-left: auto; padding: 0; font-size: .8rem; font-weight: 700; border-radius: 8px; border: 1px solid var(--ui-line); background: var(--card); color: var(--fg); cursor: pointer; touch-action: manipulation; }
+.st-gm[aria-pressed='true'] { color: var(--err); border-color: var(--err); }
 
 /* ---------- Інструменти, мікшер ---------- */
 .st-tools { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .4rem; max-width: 64rem; width: 100%; margin: 0 auto; }
@@ -182,5 +187,5 @@ dialog.dlg::backdrop { background: rgba(0, 0, 0, .65); }
 }
 /* Телефон: клітинки не нижче 44px за висотою (тач-ціль), на вузьких екранах зменшуємо лише підпис доріжки. */
 @media (max-width: 699px) { .st-cell { height: 48px; } }
-@media (max-width: 359px) { :root { --lab: 2.6rem; } }
+@media (max-width: 359px) { :root { --lab: 4.6rem; } }
 @media (max-height: 520px) and (orientation: landscape) { .st-info { display: none; } }
