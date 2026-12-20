@@ -5,10 +5,10 @@ import { createDrawer } from './drawer';
 import { History, randomize, shift } from './edit';
 import { audioSupported, StudioEngine } from './engine';
 import { applyImport, download, exportFileName, exportJson, parseImport } from './exchange';
-import { createGrid, ROW_COLOR, TRACK_SHORT, vibrate } from './grid';
+import { createGrid, vibrate } from './grid';
 import { createNavigator } from './navigator';
 import {
-  BUILTIN, LEVEL_LABEL, TRACKS, TRACK_LABEL, USER_CATEGORY, cloneTracks, emptyTracks, flatOrder,
+  BUILTIN, LEVEL_LABEL, TRACKS, USER_CATEGORY, cloneTracks, emptyTracks, flatOrder,
   type Preset, type TrackId, type Tracks,
 } from './presets';
 import { clampSwing, defaults, eraseStudio, isStorageOk, loadStudio, saveStudio, DEFAULT_PRESET } from './store';
