@@ -2,6 +2,7 @@ import { clampBpm, TRACKS, type TrackId, type Tracks } from './presets';
 import type { Flags, Volumes } from './store';
 
 const LOOKAHEAD = 0.1; // секунд
+const LOOKAHEAD_HIDDEN = 1.2; // секунд, коли вкладка прихована (таймери тротляться до ~1 с)
 const TICK_MS = 25;
 const GHOST_VEL = 0.22;
 
@@ -29,6 +30,7 @@ export class StudioEngine {
   private next = 0;
   private step = 0;
   private queue: { step: number; time: number }[] = [];
+  private lookahead = LOOKAHEAD;
   private bpm = 174;
   playing = false;
 
@@ -79,12 +81,20 @@ export class StudioEngine {
     this.queue = [];
   }
 
+  /** У прихованій вкладці таймери тротляться: збільшуємо наперед заплановану частину. */
+  setHidden(hidden: boolean): void {
+    this.lookahead = hidden ? LOOKAHEAD_HIDDEN : LOOKAHEAD;
+    if (this.playing) this.tick();
+  }
+
   private tick(): void {
     const ctx = this.ctx;
     if (!ctx || !this.playing) return;
     // Відставання (згорнута вкладка): пропускаємо кроки без накопичення.
     if (this.next < ctx.currentTime - 0.05) this.next = ctx.currentTime + 0.02;
-    while (this.next < ctx.currentTime + LOOKAHEAD) {
+    // Викидаємо прострочені кроки, які вже не потрібні візуалу (черга лишається обмеженою і у фоні).
+    while (this.queue.length > 1 && this.queue[1].time <= ctx.currentTime - 0.5) this.queue.shift();
+    while (this.next < ctx.currentTime + this.lookahead) {
       const dur = 60 / this.bpm / 4;
       // Swing: непарні 16-ті (індекс 1,3,…) зсуваються пізніше; наступний крок не зсувається.
       const at = this.next + (this.step % 2 === 1 ? this.getMix().swing / 100 * dur * 0.5 : 0);

@@ -312,8 +312,9 @@ export function mountStudio(root: HTMLElement): void {
   });
   // Звук іде у фоні; rAF зупиняємо у прихованій вкладці й відновлюємо при поверненні.
   document.addEventListener('visibilitychange', () => {
+    engine.setHidden(document.hidden);
     if (document.hidden) { if (raf) cancelAnimationFrame(raf); raf = 0; }
-    else if (engine.playing && !raf) { grid.markStep(-2); raf = requestAnimationFrame(loop); }
+    else if (engine.playing && !raf) { grid.markStep(-1); raf = requestAnimationFrame(loop); }
   });
 
   paintMix();
