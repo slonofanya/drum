@@ -59,6 +59,13 @@ export function mountStudio(root: HTMLElement): void {
       syncCode();
     },
     silent,
+    muted: (id) => (isOurId(id) ? !!st.mute[id] : !!st.customMute[id]),
+    toggleMute: (id) => {
+      if (isOurId(id)) st.mute[id] = !st.mute[id];
+      else { st.customMute[id] = !st.customMute[id]; if (!st.customMute[id]) delete st.customMute[id]; }
+      paintMix();
+      save();
+    },
     problem: (c) => voice.problem(c.sound),
   });
 

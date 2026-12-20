@@ -19,6 +19,10 @@ export interface GridHooks {
   set: (id: string, i: number, level: number) => void;
   /** Стан доріжки для затемнення: true, якщо вона не звучить. */
   silent: (id: string) => boolean;
+  /** Чи заглушено доріжку кнопкою M (спільний стан з мікшером). */
+  muted: (id: string) => boolean;
+  /** Перемикає mute доріжки (оновлює мікшер і зберігає). */
+  toggleMute: (id: string) => void;
   /** Проблема зі звуком кастомного треку (для ⚠ у мітці). */
   problem: (c: CustomTrack) => string | null;
 }
@@ -58,11 +62,16 @@ export function createGrid(hooks: GridHooks): Grid {
   const paintAll = (): void => {
     for (const id of ids) {
       for (let i = 0; i < 16; i++) paintCell(id, i);
-      for (const r of rows.get(id) ?? []) r.classList.toggle('silent', hooks.silent(id));
+      const mu = hooks.muted(id);
+      for (const r of rows.get(id) ?? []) {
+        r.classList.toggle('silent', hooks.silent(id));
+        r.classList.toggle('muted', mu);
+        r.querySelector('.st-gm')?.setAttribute('aria-pressed', String(mu));
+      }
     }
     for (const c of hooks.custom()) {
       const bad = hooks.problem(c);
-      for (const l of document.querySelectorAll<HTMLElement>(`.st-lab[data-id="${c.id}"]`)) {
+      for (const l of document.querySelectorAll<HTMLElement>(`.st-lab[data-id="${c.id}"] .st-name`)) {
         l.textContent = shortName(c, bad);
         l.title = bad ? `${nameOf(c.id)} — ${bad}` : nameOf(c.id);
       }
@@ -100,7 +109,8 @@ export function createGrid(hooks: GridHooks): Grid {
         if (r === TRACKS.length) blk.append(h('div', { class: 'st-sep', 'aria-hidden': 'true' }, b ? '' : 'Strudel'));
         const c0 = customOf(id);
         const color = isOur(id) ? ROW_COLOR[id] : CUSTOM_COLOR;
-        const lab = h('div', { class: 'st-lab', role: 'rowheader', title: nameOf(id), ...(c0 ? { 'data-id': id } : {}) }, isOur(id) ? TRACK_SHORT[id] : shortName(c0!, null));
+        const mute = h('button', { type: 'button', class: 'st-gm', 'aria-label': `Mute: ${nameOf(id)}`, 'aria-pressed': String(hooks.muted(id)), onclick: () => hooks.toggleMute(id) }, 'M');
+        const lab = h('div', { class: 'st-lab', role: 'rowheader', title: nameOf(id), ...(c0 ? { 'data-id': id } : {}) }, h('span', { class: 'st-name' }, isOur(id) ? TRACK_SHORT[id] : shortName(c0!, null)), mute);
         const row = h('div', { class: 'st-row', role: 'row', style: `--c:${color}` }, lab);
         rows.get(id)!.push(row);
         for (let k = 0; k < 8; k++) {
