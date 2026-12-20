@@ -14,3 +14,5 @@
 Рішення спайку: `@strudel/codemirror` не використовується (тягне core/draw/transpiler/vim/emacs); редактор — «голий» CodeMirror 6. Розбір коду — власний (`src/studio/code/parse.ts`), без `eval` і без `@strudel/transpiler`.
 
 Семпли (`cp`, `rim`…) завантажуються з GitHub `tidalcycles/dirt-samples` лише коли в пресеті є семпловий трек.
+
+| meyda 5.6.3 (lab/c, lazy-чанк) | MIT | `amplitudeSpectrum` для детектора ударів у PoC «Слухай» варіант C; підвантажується лише на сторінці `/lab/c/` через `import('meyda')` |
