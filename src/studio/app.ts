@@ -3,17 +3,17 @@ import { announce, h } from '../dom';
 import { confirmDialog, nameDialog } from './dialogs';
 import { createDrawer } from './drawer';
 import { cloneSnap, History, randomize, shift, type Snap } from './edit';
-import { clampGain, cloneCustom, customName, MAX_CUSTOM, nextId, SOUND_RE, type CustomTrack } from './code/custom';
+import { clampGain, cloneCustom, MAX_CUSTOM, nextId, SOUND_RE, type CustomTrack } from './code/custom';
 import { parse } from './code/parse';
 import { createCodePanel, type ApplyOutcome } from './code/panel';
 import { serialize } from './code/serialize';
 import { voice } from './code/strudelVoice';
 import { anySolo, audioSupported, StudioEngine } from './engine';
 import { applyImport, download, exportFileName, exportJson, parseImport } from './exchange';
-import { createGrid, ROW_COLOR, TRACK_SHORT, vibrate } from './grid';
+import { createGrid, vibrate } from './grid';
 import { createNavigator } from './navigator';
 import {
-  BUILTIN, LEVEL_LABEL, TRACKS, TRACK_LABEL, USER_CATEGORY, cloneTracks, emptyTracks, flatOrder,
+  BUILTIN, LEVEL_LABEL, TRACKS, USER_CATEGORY, cloneTracks, emptyTracks, flatOrder,
   type Preset, type TrackId, type Tracks,
 } from './presets';
 import { clampSwing, defaults, eraseStudio, isStorageOk, loadStudio, saveStudio, DEFAULT_PRESET } from './store';
