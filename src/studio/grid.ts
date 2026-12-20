@@ -19,10 +19,14 @@ export interface GridHooks {
   set: (id: string, i: number, level: number) => void;
   /** Стан доріжки для затемнення: true, якщо вона не звучить. */
   silent: (id: string) => boolean;
-  /** Чи заглушено доріжку кнопкою M (спільний стан з мікшером). */
+  /** Чи заглушено доріжку кнопкою M. */
   muted: (id: string) => boolean;
-  /** Перемикає mute доріжки (оновлює мікшер і зберігає). */
+  /** Чи ввімкнено solo доріжки (кнопка S). */
+  soloed: (id: string) => boolean;
+  /** Перемикає mute доріжки (перемальовує й зберігає). */
   toggleMute: (id: string) => void;
+  /** Перемикає solo доріжки (перемальовує й зберігає). */
+  toggleSolo: (id: string) => void;
   /** Проблема зі звуком кастомного треку (для ⚠ у мітці). */
   problem: (c: CustomTrack) => string | null;
 }
@@ -66,7 +70,8 @@ export function createGrid(hooks: GridHooks): Grid {
       for (const r of rows.get(id) ?? []) {
         r.classList.toggle('silent', hooks.silent(id));
         r.classList.toggle('muted', mu);
-        r.querySelector('.st-gm')?.setAttribute('aria-pressed', String(mu));
+        r.querySelector('.st-gm.mute')?.setAttribute('aria-pressed', String(mu));
+        r.querySelector('.st-gm.solo')?.setAttribute('aria-pressed', String(hooks.soloed(id)));
       }
     }
     for (const c of hooks.custom()) {
@@ -109,8 +114,9 @@ export function createGrid(hooks: GridHooks): Grid {
         if (r === TRACKS.length) blk.append(h('div', { class: 'st-sep', 'aria-hidden': 'true' }, b ? '' : 'Strudel'));
         const c0 = customOf(id);
         const color = isOur(id) ? ROW_COLOR[id] : CUSTOM_COLOR;
-        const mute = h('button', { type: 'button', class: 'st-gm', 'aria-label': `Mute: ${nameOf(id)}`, 'aria-pressed': String(hooks.muted(id)), onclick: () => hooks.toggleMute(id) }, 'M');
-        const lab = h('div', { class: 'st-lab', role: 'rowheader', title: nameOf(id), ...(c0 ? { 'data-id': id } : {}) }, h('span', { class: 'st-name' }, isOur(id) ? TRACK_SHORT[id] : shortName(c0!, null)), mute);
+        const mute = h('button', { type: 'button', class: 'st-gm mute', 'aria-label': `Mute: ${nameOf(id)}`, 'aria-pressed': String(hooks.muted(id)), onclick: () => hooks.toggleMute(id) }, 'M');
+        const solo = h('button', { type: 'button', class: 'st-gm solo', 'aria-label': `Solo: ${nameOf(id)}`, 'aria-pressed': String(hooks.soloed(id)), onclick: () => hooks.toggleSolo(id) }, 'S');
+        const lab = h('div', { class: 'st-lab', role: 'rowheader', title: nameOf(id), ...(c0 ? { 'data-id': id } : {}) }, mute, solo, h('span', { class: 'st-name' }, isOur(id) ? TRACK_SHORT[id] : shortName(c0!, null)));
         const row = h('div', { class: 'st-row', role: 'row', style: `--c:${color}` }, lab);
         rows.get(id)!.push(row);
         for (let k = 0; k < 8; k++) {
