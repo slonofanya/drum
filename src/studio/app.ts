@@ -388,7 +388,8 @@ export function mountStudio(root: HTMLElement): void {
   window.addEventListener('online', () => voice.retry());
   const foot = h('footer', { class: 'st-foot' },
     'Вихідний код — AGPL-3.0-or-later: ', h('a', { href: 'https://github.com/slonofanya/drum', target: '_blank', rel: 'noopener' }, 'github.com/slonofanya/drum'),
-    '. Звуки й редактор: ', h('a', { href: 'https://strudel.cc', target: '_blank', rel: 'noopener' }, 'Strudel'), ' (AGPL). Семпли Strudel завантажуються з мережі лише за потреби.');
+    '. Звуки й редактор: ', h('a', { href: 'https://strudel.cc', target: '_blank', rel: 'noopener' }, 'Strudel'), ' (AGPL). Семпли Strudel завантажуються з мережі лише за потреби. ',
+    h('a', { href: import.meta.env.BASE_URL + 'lab/' }, 'Лабораторія'), '.');
 
   const main = h('div', { class: 'st-col' }, topbar,
     h('main', { class: 'st-scroll', id: 'top' }, hint, h('div', { class: 'st-gridwrap' }, grid.el), addRow, tools, deskCode, msg, fileIn, foot),
