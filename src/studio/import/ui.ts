@@ -223,7 +223,7 @@ export function openImportSheet(deps: ImportDeps): void {
     };
     paintGrid();
     const sel = h('select', { class: 'im-sel', 'aria-label': 'Такт' },
-      ...bars.map((t, i) => h('option', { value: String(i) }, `Такт ${i + 1}${i === rep ? ' ★ репрезентативний' : ''} · ${hits(t)} ударів`)));
+      ...bars.map((t, i) => h('option', { value: String(i) }, `Такт ${i + 1}${i === rep ? ' ★' : ''} · ударів: ${hits(t)}`)));
     sel.value = String(bar);
     const setInfo = h('span', { class: 'im-note' });
     const paintSet = () => { setInfo.textContent = set.size ? `У наборі: ${set.size}` : ''; saveSet.hidden = !set.size; saveSet.textContent = `Зберегти набір (${set.size})`; };
@@ -248,6 +248,7 @@ export function openImportSheet(deps: ImportDeps): void {
         h('div', { class: 'im-stat' }, h('b', {}, `${r.swing}%`), h('span', {}, 'swing (порада)'))),
       r.confidence < 0.35 ? h('p', { class: 'im-warn' }, 'Темп визначено ненадійно (можливий змінний темп або подвоєння/половинення). Перевірте BPM на слух і виправте.') : null,
       h('div', { class: 'im-row' }, h('label', { for: 'im-bar' }, 'Такт'), Object.assign(sel, { id: 'im-bar' })),
+      h('p', { class: 'im-note' }, '★ — репрезентативний такт: найчастіший патерн (при рівності — найближчий до решти).'),
       preview,
       h('div', { class: 'im-row' }, playBtn, h('button', { type: 'button', class: 'st-btn', disabled: set.size >= MAX_SET, onclick: () => { set.add(bar); paintSet(); } }, '＋ До набору'), setInfo),
       r.swing >= 8 ? h('label', { class: 'im-check' }, swingBox, `Застосувати swing ${r.swing}% (зсуне непарні 16-ті)`) : null,
