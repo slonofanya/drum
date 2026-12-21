@@ -18,7 +18,7 @@ const go = (d: (() => void) | null): void => { dispose?.(); dispose = d; };
 const sel = { presetId: BUILTIN[0].id, bpm: BUILTIN[0].bpm, bars: store.loop(), tempoPct: store.tempoPct(), view: store.view(), backing: false, headphones: false };
 const allPresets = (): Preset[] => [...BUILTIN, ...getUserPresets()];
 const findPreset = (id: string): Preset => allPresets().find((p) => p.id === id) ?? BUILTIN[0];
-sel.bpm = 90;
+sel.bpm = findPreset(sel.presetId).bpm;
 
 function intro(alert?: { title: string; text: string }): void {
   go(null);

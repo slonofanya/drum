@@ -8,7 +8,7 @@
 html, body { margin: 0; height: 100%; }
 body { background: radial-gradient(ellipse at top, var(--bg2), var(--bg) 70%) fixed; color: var(--fg); font: 16px/1.4 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; overscroll-behavior: none; }
 :focus-visible { outline: 3px solid var(--cy); outline-offset: 2px; }
-#app { height: 100%; max-width: 640px; margin: 0 auto; display: flex; flex-direction: column; }
+#app { height: 100%; max-width: 900px; margin: 0 auto; display: flex; flex-direction: column; }
 h1 { font-size: 1.25rem; margin: 0; } h2 { font-size: 1.05rem; margin: 0 0 .4rem; }
 p { margin: .3rem 0; } .mut { color: var(--mut); font-size: .85rem; }
 .lg-screen { flex: 1; min-height: 0; overflow-y: auto; padding: calc(.8rem + var(--sat)) .9rem calc(1rem + var(--sab)); display: flex; flex-direction: column; gap: .8rem; }
@@ -104,3 +104,6 @@ input[type='range'] { width: 100%; min-height: 44px; accent-color: var(--cy); }
 .lg-item[aria-selected='true'] { background: color-mix(in srgb, var(--cy) 18%, var(--bg)); color: var(--cy); font-weight: 700; }
 .lg-item small { color: var(--mut); }
 @media (prefers-reduced-motion: reduce) { .st-n.lit ellipse, .st-n.lit line { filter: none; } }
+.lg-right .lg-btn.sm { min-width: 0; padding: .2rem .45rem; font-size: .72rem; line-height: 1.1; }
+.lg-top { gap: .3rem; padding-left: .5rem; padding-right: .5rem; }
+.lg-combo { min-width: 3.6rem; }
