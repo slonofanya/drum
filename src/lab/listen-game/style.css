@@ -92,6 +92,8 @@ input[type='range'] { width: 100%; min-height: 44px; accent-color: var(--cy); }
 .st-n.lit { color: var(--c); }
 .st-n.lit ellipse, .st-n.lit line { filter: drop-shadow(0 0 4px var(--c)); }
 .st-head { stroke: var(--cy); stroke-width: 2; opacity: .85; will-change: transform; }
+.st-pop { animation: st-pop 1.1s ease-out forwards; }
+@keyframes st-pop { from { opacity: 1; } 60% { opacity: .9; } to { opacity: 0; } }
 .lg-verdict { top: 8%; }
 [data-view='staff'] .lg-verdict { top: 4%; }
 .lg-grade { font: 900 4rem/1 system-ui, sans-serif; text-align: center; }

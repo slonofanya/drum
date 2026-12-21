@@ -173,7 +173,7 @@ export class Staff {
   }
 
   /** Відбиток удару гравця. bar — абсолютний такт; ігнорується, якщо не на поточній сторінці. */
-  mark(t: number, lane: Lane, kind: MarkKind, ring = false): void {
+  mark(t: number, lane: Lane, kind: MarkKind, ring = false, label?: string): void {
     if (!this.svg) return;
     const rel = (t - this.t0) / this.barDur;
     if (rel < -0.05) return;
@@ -185,6 +185,11 @@ export class Staff {
     if (ring) el('circle', { cx: x, cy: ROW[lane], r: 4.2, fill: 'none', stroke: c, 'stroke-width': 1.6 }, this.marks);
     else if (kind === 'extra') el('circle', { cx: x, cy: ROW[lane], r: 2.4, fill: c }, this.marks);
     else el('circle', { cx: x, cy: ROW[lane], r: 3.8, fill: c }, this.marks);
+    // спливаючий підпис (ms-відхилення або MISS), згасає через CSS; очищається разом зі сторінкою
+    if (label) {
+      const tx = el('text', { x: x + 6, y: ROW[lane] + 3, class: 'st-pop', fill: c, 'font-size': 8, 'font-weight': 800, 'font-family': 'system-ui, sans-serif' }, this.marks);
+      tx.textContent = label;
+    }
   }
 
   /** Кадр: playhead + підсвітка від часу AudioContext. */

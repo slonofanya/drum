@@ -180,7 +180,7 @@ export function startSession(root: HTMLElement, o: SessionOpts, onError: (title:
       hw.flash(j.lane, j.v === 'WRONG' || j.v === 'MISS' ? '#ff3b3b' : LANE_COLOR[j.lane], now);
       const ms = `${sgn(j.dt * 1000)} мс`;
       hw.pop(j.lane, j.v === 'MISS' ? 'MISS' : j.v === 'WRONG' ? '✕' : sgn(j.dt * 1000), col, now);
-      staff?.mark(j.t, j.lane, MARK[j.v], j.v === 'MISS');
+      staff?.mark(j.t, j.lane, MARK[j.v], j.v === 'MISS', j.v === 'MISS' ? 'MISS' : j.v === 'WRONG' ? '✕' : sgn(j.dt * 1000));
       const vib = VIB[j.v];
       if (o.haptics && vib) { try { navigator.vibrate?.(vib); } catch { /* vibrate недоступний */ } }
       verdict.style.color = col;
