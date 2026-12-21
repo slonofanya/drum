@@ -13,7 +13,7 @@ import { applyImport, download, exportFileName, exportJson, parseImport } from '
 import { createGrid, vibrate } from './grid';
 import { createNavigator } from './navigator';
 import {
-  BUILTIN, LEVEL_LABEL, TRACKS, USER_CATEGORY, cloneTracks, emptyTracks, flatOrder,
+  BUILTIN, IMPORT_CATEGORY, LEVEL_LABEL, TRACKS, USER_CATEGORY, cloneTracks, emptyTracks, flatOrder,
   type Preset, type TrackId, type Tracks,
 } from './presets';
 import { clampSwing, defaults, eraseStudio, isStorageOk, loadStudio, saveStudio, DEFAULT_PRESET } from './store';
@@ -25,7 +25,10 @@ import { clampBpm } from './presets';
 
 export function mountStudio(root: HTMLElement): void {
   const st = loadStudio();
-  const all = (): Preset[] => [...getUserPresets(), ...BUILTIN]; // «Мої пресети» — нагорі
+  const all = (): Preset[] => { // «Мої пресети», далі «Імпорт», далі вбудовані
+    const u = getUserPresets();
+    return [...u.filter((p) => p.category !== IMPORT_CATEGORY), ...u.filter((p) => p.category === IMPORT_CATEGORY), ...BUILTIN];
+  };
   let cur: Preset = all().find((p) => p.id === st.presetId) ?? BUILTIN.find((p) => p.id === DEFAULT_PRESET) ?? BUILTIN[0];
   let tracks: Tracks = cloneTracks(cur.tracks);
   let custom: CustomTrack[] = cloneCustom(cur.custom ?? []);
