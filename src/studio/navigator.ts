@@ -6,6 +6,7 @@ export interface NavDeps {
   all: () => Preset[];
   currentId: () => string;
   onSelect: (p: Preset) => void;
+  onImport?: (opener: HTMLElement) => void;
 }
 export interface Navigator { el: HTMLElement; render: () => void; reveal: () => void }
 
@@ -25,6 +26,7 @@ export function createNavigator(d: NavDeps): Navigator {
     h('button', { type: 'button', class: 'st-btn small', onclick: () => { for (const n of buildTree(d.all(), query)) walk(n).forEach((k) => open.add(k)); persist(); render(); } }, 'Розгорнути все'),
     h('button', { type: 'button', class: 'st-btn small', onclick: () => { open.clear(); persist(); render(); } }, 'Згорнути все'));
 
+  const importBtn = d.onImport ? h('button', { type: 'button', class: 'st-btn small st-import', onclick: (e) => d.onImport?.(e.currentTarget as HTMLElement) }, '♫ Імпорт з треку') : null;
   const isOpen = (n: TreeNode) => !!query.trim() || open.has(n.key);
 
   function leaf(p: Preset): HTMLElement {
@@ -66,7 +68,7 @@ export function createNavigator(d: NavDeps): Navigator {
   search.addEventListener('input', () => { query = search.value; clear.hidden = !query; render(); });
   clear.addEventListener('click', () => { search.value = ''; query = ''; clear.hidden = true; render(); search.focus(); });
 
-  const el = h('div', { class: 'st-nav' }, h('div', { class: 'st-searchrow' }, search, clear), bar, counter, list);
+  const el = h('div', { class: 'st-nav' }, h('div', { class: 'st-searchrow' }, search, clear), importBtn, bar, counter, list);
   if (!saved) { const p = d.all().find((x) => x.id === d.currentId()); if (p) open.add(p.category); }
   render();
   return { el, render, reveal };

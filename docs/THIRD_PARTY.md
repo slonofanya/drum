@@ -23,3 +23,8 @@
 ## Lab, варіант A («Тримай ритм»)
 
 Lab A (`/drum/lab/a/`): без нових залежностей — власний код (FFT, детектор, UI), AGPL-3.0-or-later.
+
+## Імпорт з треку (Studio)
+Нових залежностей немає: FFT, onset-детектор, оцінка темпу й квантування — власний код (`src/studio/import/*`), AGPL-3.0-or-later; лише Web Audio API (`decodeAudioData`) і Web Worker. Моделі не завантажуються, мережа не використовується.
+`docs/import-demo.wav` — синтетичний барабанний луп (генерується `scripts/gen-demo-wav.mjs`), CC0; лише для візуальної перевірки.
+Відкладені кандидати (не включені): HTDemucs (Meta Demucs, MIT; конкретну збірку ONNX і ваги перевірити), onnxruntime-web (MIT), ADTOF / Omnizart (код MIT; ліцензію чекпоінтів **не перевірено**).

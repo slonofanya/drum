@@ -13,7 +13,7 @@ import { applyImport, download, exportFileName, exportJson, parseImport } from '
 import { createGrid, vibrate } from './grid';
 import { createNavigator } from './navigator';
 import {
-  BUILTIN, LEVEL_LABEL, TRACKS, USER_CATEGORY, cloneTracks, emptyTracks, flatOrder,
+  BUILTIN, IMPORT_CATEGORY, LEVEL_LABEL, TRACKS, USER_CATEGORY, cloneTracks, emptyTracks, flatOrder,
   type Preset, type TrackId, type Tracks,
 } from './presets';
 import { clampSwing, defaults, eraseStudio, isStorageOk, loadStudio, saveStudio, DEFAULT_PRESET } from './store';
@@ -25,7 +25,10 @@ import { clampBpm } from './presets';
 
 export function mountStudio(root: HTMLElement): void {
   const st = loadStudio();
-  const all = (): Preset[] => [...getUserPresets(), ...BUILTIN]; // «Мої пресети» — нагорі
+  const all = (): Preset[] => { // «Мої пресети», далі «Імпорт», далі вбудовані
+    const u = getUserPresets();
+    return [...u.filter((p) => p.category !== IMPORT_CATEGORY), ...u.filter((p) => p.category === IMPORT_CATEGORY), ...BUILTIN];
+  };
   let cur: Preset = all().find((p) => p.id === st.presetId) ?? BUILTIN.find((p) => p.id === DEFAULT_PRESET) ?? BUILTIN[0];
   let tracks: Tracks = cloneTracks(cur.tracks);
   let custom: CustomTrack[] = cloneCustom(cur.custom ?? []);
@@ -129,6 +132,7 @@ export function mountStudio(root: HTMLElement): void {
   const nav = createNavigator({
     all, currentId: () => cur.id,
     onSelect: (p) => { void select(() => p).then((ok) => { if (ok) drawer.close(); }); },
+    onImport: (opener) => void openImport(opener),
   });
   const side = h('aside', { class: 'st-side', id: 'st-side', 'aria-label': 'Навігатор пресетів' },
     h('div', { class: 'st-sidehead' }, h('span', { class: 'st-logo', 'aria-hidden': 'true' }, '◉'), h('h1', {}, 'DnB Drum Studio'),
@@ -231,6 +235,25 @@ export function mountStudio(root: HTMLElement): void {
     return true;
   }
 
+  /** Лист імпорту з треку: окремий lazy-чанк, вантажиться лише після тапу. */
+  async function openImport(opener: HTMLElement | null): Promise<void> {
+    if (dirty && !(await confirmDialog('Є незбережені зміни. Відкинути їх і відкрити імпорт?', 'Відкинути', true))) return;
+    drawer.close();
+    halt();
+    try {
+      const m = await import('./import');
+      m.openImportSheet({
+        opener, stopMain: halt,
+        onSaved: (presets, swing) => {
+          dirty = false;
+          if (swing !== null) { st.swing = clampSwing(swing); transport.sync(); }
+          loadPreset(presets[0]);
+          say(presets.length > 1 ? `Збережено пресетів: ${presets.length} (категорія «${IMPORT_CATEGORY}»).` : `Пресет «${presets[0].name}» збережено в «${IMPORT_CATEGORY}».`);
+        },
+      });
+    } catch { say('Не вдалося завантажити модуль імпорту. Перевірте з\'єднання й повторіть.'); }
+  }
+
   async function saveAs(): Promise<void> {
     const name = await nameDialog('Зберегти як мій пресет', isUser() ? `${cur.name} (копія)` : cur.name, 'Зберегти');
     if (!name) return;
@@ -311,6 +334,7 @@ export function mountStudio(root: HTMLElement): void {
     menu.replaceChildren(
       item('Зберегти як мій пресет…', () => void saveAs()),
       ...(isUser() ? [item('Зберегти зміни', saveCur), item('Дублювати', duplicate), item('Перейменувати…', () => void rename()), item('Видалити…', () => void remove())] : []),
+      item('Імпорт з треку…', () => void openImport(menuBtn)),
       item('Експорт JSON', () => { download(exportJson(st), exportFileName()); say('Експортовано.'); }),
       item('Імпорт JSON…', () => fileIn.click()),
       item('Стерти дані студії…', () => void erase()));
@@ -364,7 +388,8 @@ export function mountStudio(root: HTMLElement): void {
   const addBtn = h('button', { type: 'button', class: 'st-btn st-add', onclick: () => void addCustom() }, '＋ Strudel-трек');
   const voiceMsg = h('span', { class: 'st-voicemsg', role: 'status' });
   const retryBtn = h('button', { type: 'button', class: 'st-btn small', hidden: true, onclick: () => voice.retry() }, 'Повторити');
-  const addRow = h('div', { class: 'st-addrow' }, addBtn, voiceMsg, retryBtn);
+  const importBtn = h('button', { type: 'button', class: 'st-btn st-add', onclick: (e) => void openImport(e.currentTarget as HTMLElement) }, '♫ Імпорт з треку');
+  const addRow = h('div', { class: 'st-addrow' }, addBtn, importBtn, voiceMsg, retryBtn);
   async function addCustom(): Promise<void> {
     if (custom.length >= MAX_CUSTOM) { say(`Максимум ${MAX_CUSTOM} кастомних треків.`); return; }
     const raw = await nameDialog('Звук Strudel (наприклад cp, rim, sawtooth, cp:2)', 'cp', 'Додати');
