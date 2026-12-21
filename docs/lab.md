@@ -78,3 +78,4 @@ UX: доріжка з лінією біта (удар ліворуч — ран�
 Сторінка-каталог `lab/index.html` (Vite-вхід `lab-index`, код у `src/lab/index/`): по картці на варіант (ідея UX, технологія, статус PoC, «Відкрити»; «Демо-режим» — лише для A через `?demo=1`), посилання на Studio, нотатка про HTTPS/localhost для мікрофона. Нові варіанти додавайте в масив `VARIANTS` у `src/lab/index/main.ts`.
 
 Чому лаб-сторінки «не відкривалися»: service worker віддавав Studio на кожну навігацію під `/drum/`; виправлено в `scripts/sw.template.js` (+ `skipWaiting`/`clients.claim`, щоб старий SW замінився сам).
+Посилання «Лабораторія» — у футері Studio (`src/studio/app.ts`).
