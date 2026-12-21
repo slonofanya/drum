@@ -34,12 +34,14 @@ export interface Envelopes {
   kick: Float32Array; snare: Float32Array; hat: Float32Array;
   /** Сира енергія високої смуги (для відрізнення відкритого хета від закритого). */
   hatE: Float32Array;
+  /** Лінійна (без логарифма) сума амплітуд у смугах — для класифікації ударів. */
+  lowE: Float32Array; midE: Float32Array;
 }
 
 /** Багатосмуговий спектральний flux: <150 Гц, 150–2500 Гц, >5 кГц. Лог-стиснення, half-wave. */
 export function envelopes(x: Float32Array, sr: number, progress: (v: number) => void, cancelled: () => boolean): Envelopes {
   const frames = Math.max(0, Math.floor((x.length - FFT_N) / HOP) + 1);
-  const kick = new Float32Array(frames), snare = new Float32Array(frames), hat = new Float32Array(frames), hatE = new Float32Array(frames);
+  const kick = new Float32Array(frames), snare = new Float32Array(frames), hat = new Float32Array(frames), hatE = new Float32Array(frames), lowE = new Float32Array(frames), midE = new Float32Array(frames);
   const win = new Float32Array(FFT_N);
   for (let i = 0; i < FFT_N; i++) win[i] = 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / (FFT_N - 1));
   const re = new Float32Array(FFT_N), im = new Float32Array(FFT_N);
@@ -51,18 +53,18 @@ export function envelopes(x: Float32Array, sr: number, progress: (v: number) => 
     const o = f * HOP;
     for (let i = 0; i < FFT_N; i++) { re[i] = x[o + i] * win[i]; im[i] = 0; }
     fft(re, im);
-    let k = 0, s = 0, hh = 0, he = 0;
+    let k = 0, s = 0, hh = 0, he = 0, lo = 0, mi = 0;
     for (let b = 1; b <= b4; b++) {
       const mag = Math.hypot(re[b], im[b]);
       const l = Math.log1p(mag * 20);
-      const d = f ? Math.max(0, l - prev[b]) : 0;
+      const d = Math.max(0, l - prev[b]);
       prev[b] = l;
-      if (b < b1) k += d; else if (b < b2) s += d; else if (b >= b3) { hh += d; he += mag; }
+      if (b < b1) { k += d; lo += mag; } else if (b < b2) { s += d; mi += mag; } else if (b >= b3) { hh += d; he += mag; }
     }
-    kick[f] = k; snare[f] = s; hat[f] = hh; hatE[f] = he;
+    kick[f] = k; snare[f] = s; hat[f] = hh; hatE[f] = he; lowE[f] = lo; midE[f] = mi;
   }
   progress(1);
-  return { hop: HOP / sr, kick, snare, hat, hatE };
+  return { hop: HOP / sr, kick, snare, hat, hatE, lowE, midE };
 }
 
 const median = (a: number[]): number => { const s = [...a].sort((p, q) => p - q); return s.length ? s[s.length >> 1] : 0; };
@@ -98,6 +100,34 @@ export function pickPeaks(env: Float32Array, hop: number, band: Band, minGapSec 
   return out;
 }
 
+const pct = (a: number[], q: number): number => { const s = [...a].sort((x, y) => x - y); return s.length ? s[Math.min(s.length - 1, Math.floor(s.length * q))] : 0; };
+
+/**
+ * Події: піки загальної лог-огинаючої; кожна подія класифікується за лінійним приростом енергії
+ * по смугах (кік / малий / хет), нормованим по 95-му перцентилю смуги. Одна подія може дати кілька ударів.
+ */
+export function detectEvents(e: Envelopes): Onset[] {
+  const c = combined(e);
+  const peaks = pickPeaks(c, e.hop, 'snare', 0.05);
+  const inc = (arr: Float32Array, i: number): number => {
+    let hi = 0, lo = Infinity;
+    for (let j = i; j <= Math.min(arr.length - 1, i + 5); j++) hi = Math.max(hi, arr[j]);
+    for (let j = Math.max(0, i - 3); j <= i; j++) lo = Math.min(lo, arr[j]);
+    return Math.max(0, hi - lo);
+  };
+  const feats = peaks.map((p) => { const i = Math.round(p.t / e.hop); return { t: p.t, k: inc(e.lowE, i), s: inc(e.midE, i), h: inc(e.hatE, i), i }; });
+  const nk = pct(feats.map((f) => f.k), 0.95) || 1, ns = pct(feats.map((f) => f.s), 0.95) || 1, nh = pct(feats.map((f) => f.h), 0.95) || 1;
+  const out: Onset[] = [];
+  for (const f of feats) {
+    const k = f.k / nk, s = f.s / ns, h = f.h / nh;
+    if (k >= 0.4) out.push({ t: f.t, band: 'kick', s: k });
+    // Малий: чіткий приріст середньої смуги, не «хвіст» кіка; ghost — слабкий, без кіка й хета.
+    if ((s >= 0.45 && s > 0.6 * k) || (s >= 0.1 && s < 0.45 && k < 0.3 && h < 0.4)) out.push({ t: f.t, band: 'snare', s });
+    if (h >= 0.3) { const o: Onset = { t: f.t, band: 'hat', s: h }; if (isOpenHat(e, f.t)) o.open = true; out.push(o); }
+  }
+  return out.sort((a, b) => a.t - b.t);
+}
+
 /** Відкритий хет: висока смуга ще звучить через ~90 мс. */
 export function isOpenHat(e: Envelopes, t: number): boolean {
   const i = Math.round(t / e.hop);
@@ -106,7 +136,7 @@ export function isOpenHat(e: Envelopes, t: number): boolean {
   const later = Math.round(0.09 / e.hop);
   let tail = 0, c = 0;
   for (let j = i + later; j <= i + later + 2 && j < e.hatE.length; j++) { tail += e.hatE[j]; c++; }
-  return peak > 0 && c > 0 && tail / c > 0.5 * peak;
+  return peak > 0 && c > 0 && tail / c > 0.3 * peak;
 }
 
 const norm = (a: Float32Array): Float32Array => {
@@ -190,7 +220,7 @@ export function fitGrid(env: Float32Array, hop: number, bpm0: number): { bpm: nu
   return best;
 }
 
-/** Вибір даунбіта серед {0,4,8,12}: кік на «1», малий на «2» і «4». */
+/** Вибір даунбіта (0..15): кік на «1», малий на «2» і «4». */
 export function pickDownbeat(onsets: Onset[], g: { phase: number; step: number }): number {
   const K = new Float64Array(16), S = new Float64Array(16);
   for (const o of onsets) {
@@ -200,7 +230,7 @@ export function pickDownbeat(onsets: Onset[], g: { phase: number; step: number }
     (o.band === 'kick' ? K : S)[i] += o.s;
   }
   let best = 0, bestSc = -Infinity;
-  for (const d of [0, 4, 8, 12]) {
+  for (let d = 0; d < 16; d++) {
     const sc = K[d] + S[(d + 4) % 16] + S[(d + 12) % 16] - S[d] - S[(d + 8) % 16] + 0.3 * K[(d + 8) % 16];
     if (sc > bestSc) { bestSc = sc; best = d; }
   }

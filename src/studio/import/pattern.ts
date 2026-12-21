@@ -1,7 +1,8 @@
 import { emptyTracks, TRACKS, type Tracks } from '../presets';
 import type { Grid, Onset } from './types';
 
-const med = (a: number[]): number => { const s = [...a].sort((p, q) => p - q); return s.length ? s[s.length >> 1] : 0; };
+const q = (a: number[], f: number): number => { const s = [...a].sort((p, r) => p - r); return s.length ? s[Math.min(s.length - 1, Math.floor(s.length * f))] : 0; };
+const med = (a: number[]): number => q(a, 0.5);
 
 /** Квантує онсети у такти по 16 кроків. Повертає порожній список, якщо повного такту немає. */
 export function buildBars(onsets: Onset[], g: Grid, duration: number, swing = 0): Tracks[] {
@@ -9,7 +10,7 @@ export function buildBars(onsets: Onset[], g: Grid, duration: number, swing = 0)
   const bars = Math.floor((nSteps - g.downbeat) / 16);
   if (bars < 1) return [];
   const out: Tracks[] = Array.from({ length: bars }, emptyTracks);
-  const snareMed = med(onsets.filter((o) => o.band === 'snare').map((o) => o.s));
+  const snareMed = q(onsets.filter((o) => o.band === 'snare').map((o) => o.s), 0.75);
   const hatMed = med(onsets.filter((o) => o.band === 'hat').map((o) => o.s));
   const sd = swing / 200;
   const place = (o: Onset): { bar: number; step: number } | null => {
