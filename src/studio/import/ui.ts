@@ -4,7 +4,7 @@ import { confirmDialog } from '../dialogs';
 import { audioSupported, StudioEngine } from '../engine';
 import { TRACKS, TRACK_LABEL, clampBpm, type ImportMeta, type Preset, type Tracks } from '../presets';
 import { decodeFile, drawWave, ImportError, MAX_SEGMENT_SEC, type Decoded } from './decode';
-import { buildBars, hits, representative } from './pattern';
+import { buildBarsStat, dedupeConsecutive, hits, representative } from './pattern';
 import { makePreset, nextImportName, roomLeft, savePresets } from './save';
 import type { AnalysisResult, AnalyzeRequest, WorkerOut } from './types';
 
@@ -20,6 +20,7 @@ type Step = 'file' | 'segment' | 'analyze' | 'result';
 const STEPS: [Step, string][] = [['file', 'Файл'], ['segment', 'Фрагмент'], ['analyze', 'Аналіз'], ['result', 'Результат']];
 const MIN_SEG = 4;
 const MAX_SET = 8;
+const MAX_ALL = 32;
 const fmtT = (s: number): string => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 const confLabel = (c: number): string => (c < 0.35 ? 'низька' : c < 0.65 ? 'середня' : 'висока');
 
@@ -37,6 +38,8 @@ export function openImportSheet(deps: ImportDeps): void {
   let bars: Tracks[] = [];
   let bar = 0, rep = 0;
   let useSwing = false;
+  let skipped = 0;
+  let loop = false;
   let bpm = 120;
   let name = '';
   let error = '';
@@ -204,7 +207,8 @@ export function openImportSheet(deps: ImportDeps): void {
   }
   function rebuild(): void {
     if (!res) return;
-    bars = buildBars(res.onsets, res.grid, res.duration, useSwing ? res.swing : 0);
+    const st = buildBarsStat(res.onsets, res.grid, res.duration, useSwing ? res.swing : 0);
+    bars = st.bars; skipped = st.skipped;
     rep = bars.length ? representative(bars) : 0;
     bar = rep;
   }
@@ -231,13 +235,23 @@ export function openImportSheet(deps: ImportDeps): void {
     playBtn = h('button', { type: 'button', class: 'st-btn', onclick: () => void togglePlay() }, engine?.playing ? '■ Стоп' : '▶ Грати патерн');
     const audio = h('audio', { controls: true, preload: 'none', src: url, 'aria-label': 'Оригінал' });
     audioEl = audio;
-    audio.addEventListener('play', () => { engine?.stop(); if (playBtn) playBtn.textContent = '▶ Грати патерн'; });
+    audio.addEventListener('play', () => {
+      engine?.stop(); if (playBtn) playBtn.textContent = '▶ Грати патерн';
+      if (audio.currentTime < segA || audio.currentTime >= segB) audio.currentTime = segA;
+    });
+    audio.addEventListener('timeupdate', () => {
+      if (audio.currentTime < segB) return;
+      if (loop) audio.currentTime = segA; else { audio.pause(); audio.currentTime = segA; }
+    });
+    const loopBox = h('input', { type: 'checkbox', checked: loop });
+    loopBox.addEventListener('change', () => { loop = loopBox.checked; });
     const bpmIn = h('input', { type: 'number', min: '60', max: '190', value: bpm, inputmode: 'numeric', 'aria-label': 'BPM' });
     bpmIn.addEventListener('change', () => { bpm = clampBpm(Number(bpmIn.value) || bpm); bpmIn.value = String(bpm); engine?.setBpm(bpm); });
     const nameIn = h('input', { type: 'text', maxlength: '60', class: 'st-input', value: name, 'aria-label': 'Назва пресета' });
     nameIn.addEventListener('input', () => { name = nameIn.value; });
     const msg = h('p', { class: 'im-err', role: 'alert' });
-    const saveSet = h('button', { type: 'button', class: 'st-btn', hidden: true, onclick: () => save(true, msg) }, '');
+    const saveAll = h('button', { type: 'button', class: 'st-btn', onclick: () => save('all', msg) }, 'Усі такти');
+    const saveSet = h('button', { type: 'button', class: 'st-btn', hidden: true, onclick: () => save('set', msg) }, '');
     paintSet();
     const swingBox = h('input', { type: 'checkbox', checked: useSwing });
     swingBox.addEventListener('change', () => { useSwing = swingBox.checked; const keep = bar; rebuild(); bar = Math.min(keep, bars.length - 1); set.clear(); render(); });
@@ -246,19 +260,21 @@ export function openImportSheet(deps: ImportDeps): void {
         h('label', { class: 'im-stat' }, bpmIn, h('span', {}, 'BPM (можна виправити)')),
         h('div', { class: 'im-stat' }, h('b', {}, confLabel(r.confidence)), h('span', {}, `впевненість ${Math.round(r.confidence * 100)}%`)),
         h('div', { class: 'im-stat' }, h('b', {}, `${r.swing}%`), h('span', {}, 'swing (порада)'))),
+      r.warnings.drift || r.warnings.meter ? h('p', { class: 'im-warn', role: 'status' }, 'Темп/розмір нестабільні — результат приблизний.') : null,
       r.confidence < 0.35 ? h('p', { class: 'im-warn' }, 'Темп визначено ненадійно (можливий змінний темп або подвоєння/половинення). Перевірте BPM на слух і виправте.') : null,
       h('div', { class: 'im-row' }, h('label', { for: 'im-bar' }, 'Такт'), Object.assign(sel, { id: 'im-bar' })),
       h('p', { class: 'im-note' }, '★ — репрезентативний такт: найчастіший патерн (при рівності — найближчий до решти).'),
       preview,
       h('div', { class: 'im-row' }, playBtn, h('button', { type: 'button', class: 'st-btn', disabled: set.size >= MAX_SET, onclick: () => { set.add(bar); paintSet(); } }, '＋ До набору'), setInfo),
       r.swing >= 8 ? h('label', { class: 'im-check' }, swingBox, `Застосувати swing ${r.swing}% (зсуне непарні 16-ті)`) : null,
-      h('p', { class: 'im-h' }, 'Оригінал (A/B, лише за натисканням)'), audio,
+      h('p', { class: 'im-h' }, `Оригінал (A/B, лише за натисканням; лише обраний фрагмент ${fmtT(segA)}–${fmtT(segB)})`), audio,
+      h('label', { class: 'im-check' }, loopBox, '🔁 Повторювати фрагмент'),
       h('p', { class: 'im-h' }, 'Збереження'),
       nameIn, msg,
       h('div', { class: 'im-actions' },
         h('button', { type: 'button', class: 'st-btn', onclick: () => { stopPlayback(); go('segment'); } }, 'Інший фрагмент'),
-        saveSet,
-        h('button', { type: 'button', class: 'st-btn primary', onclick: () => save(false, msg) }, 'Зберегти')),
+        saveSet, saveAll,
+        h('button', { type: 'button', class: 'st-btn primary', onclick: () => save('one', msg) }, 'Зберегти')),
       h('p', { class: 'im-note' }, 'Лише для особистого навчання; файл не залишає пристрій. Зберігається тільки патерн.'));
   }
 
@@ -272,15 +288,22 @@ export function openImportSheet(deps: ImportDeps): void {
     if (await engine.start() && playBtn) playBtn.textContent = '■ Стоп';
   }
 
-  function save(batch: boolean, msg: HTMLElement): void {
+  function save(mode: 'one' | 'set' | 'all', msg: HTMLElement): void {
     if (!res) return;
-    const idx = batch ? [...set].sort((a, b) => a - b).slice(0, MAX_SET) : [bar];
+    const batch = mode !== 'one';
+    let idx = mode === 'set' ? [...set].sort((a, b) => a - b).slice(0, MAX_SET) : [bar];
+    let dropped = 0;
+    if (mode === 'all') {
+      const uniq = dedupeConsecutive(bars);
+      idx = uniq.slice(0, MAX_ALL);
+      dropped = bars.length - idx.length;
+    }
     const room = roomLeft();
     if (!room) { msg.textContent = 'Досягнуто ліміт власних пресетів (200). Видаліть зайві.'; return; }
     const base = name.trim() || nextImportName();
     const taken = new Set<string>();
     const items = idx.map((i, k) => {
-      const meta: ImportMeta = { method: 'dsp', bpm, confidence: Math.round(res!.confidence * 100) / 100, swing: res!.swing, bars: bars.length, bar: i + 1, skipped: 0 };
+      const meta: ImportMeta = { method: 'dsp', bpm, confidence: Math.round(res!.confidence * 100) / 100, swing: res!.swing, bars: bars.length, bar: i + 1, skipped };
       let n = batch && idx.length > 1 ? `${base} · такт ${i + 1}` : base;
       if (taken.has(n)) n = `${n} (${k + 1})`;
       taken.add(n);
@@ -289,6 +312,7 @@ export function openImportSheet(deps: ImportDeps): void {
     stopPlayback();
     const saved = savePresets(items);
     if (!saved.length) { msg.textContent = 'Не вдалося зберегти.'; return; }
+    if (mode === 'all') announce(`Збережено ${saved.length} пресетів, пропущено ${dropped} (порожні/однакові/понад ${MAX_ALL})`);
     deps.onSaved(saved, useSwing && res ? res.swing : null);
     void close();
   }

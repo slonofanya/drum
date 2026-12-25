@@ -252,3 +252,37 @@ export function estimateSwing(onsets: Onset[], g: Grid): number {
   const odd = w ? sum / w : 0;
   return Math.max(0, Math.min(60, Math.round(odd * 200)));
 }
+
+const medOf = (a: number[]): number => { const s = [...a].sort((p, r) => p - r); return s.length ? s[Math.floor(s.length / 2)] : 0; };
+
+/** Дрейф темпу: розкид медіанних зсувів онсетів від вузлів сітки по чвертях фрагмента (у кроках). */
+export function tempoDrift(onsets: Onset[], g: { phase: number; step: number }, duration: number): number {
+  const parts = 4;
+  const bins: number[][] = Array.from({ length: parts }, () => []);
+  for (const o of onsets) {
+    if (o.band === 'hat') continue;
+    const x = (o.t - g.phase) / g.step;
+    const d = x - Math.round(x);
+    bins[Math.min(parts - 1, Math.floor((o.t / Math.max(duration, 1e-6)) * parts))].push(d);
+  }
+  const meds = bins.filter((b) => b.length >= 4).map(medOf);
+  return meds.length < 2 ? 0 : Math.max(...meds) - Math.min(...meds);
+}
+
+/** Евристика «не 4/4»: акценти кіка/малого повторюються радше через 3 долі, ніж через 4. */
+export function guessNon44(onsets: Onset[], g: { phase: number; step: number }): boolean {
+  const beats = new Map<number, number>();
+  for (const o of onsets) {
+    if (o.band === 'hat') continue;
+    const b = Math.round((o.t - g.phase) / g.step / 4);
+    beats.set(b, (beats.get(b) ?? 0) + (o.band === 'kick' ? o.s : 0));
+  }
+  const keys = [...beats.keys()];
+  if (keys.length < 12) return false;
+  const lo = Math.min(...keys), n = Math.max(...keys) - lo + 1;
+  const a = Float64Array.from({ length: n }, (_, i) => beats.get(lo + i) ?? 0);
+  const mean = a.reduce((s, v) => s + v, 0) / n;
+  const ac = (l: number): number => { let s = 0; for (let i = 0; i + l < n; i++) s += (a[i] - mean) * (a[i + l] - mean); return s / (n - l); };
+  const r3 = ac(3), r4 = ac(4);
+  return r3 > 0 && r3 > 1.3 * Math.max(r4, 0) && r3 > 0.25 * ac(0);
+}

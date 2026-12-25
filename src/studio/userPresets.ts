@@ -48,13 +48,19 @@ export function sanitizePreset(v: unknown): Preset | null {
   };
 }
 
+/** Сховище користувацьких пресетів (зараз лише localStorage; місце для майбутньої синхронізації з БД). */
+export interface PresetStorage { load(): string | null; save(json: string): void }
+export const localPresetStorage: PresetStorage = { load: () => read(PRESETS_KEY), save: (j) => write(PRESETS_KEY, j) };
+let storage: PresetStorage = localPresetStorage;
+export const setPresetStorage = (s: PresetStorage): void => { storage = s; list = null; };
+
 let list: Preset[] | null = null;
 
 export function getUserPresets(): Preset[] {
   if (list) return list;
   list = [];
   try {
-    const raw = read(PRESETS_KEY);
+    const raw = storage.load();
     const p = raw ? (JSON.parse(raw) as { v?: number; presets?: unknown[] }) : null;
     if (p && p.v === 1 && Array.isArray(p.presets)) {
       list = p.presets.slice(0, MAX_PRESETS).map(sanitizePreset).filter((x): x is Preset => !!x);
@@ -65,7 +71,7 @@ export function getUserPresets(): Preset[] {
 export const persistNow = persist;
 export const resetUserCache = (): void => { list = null; };
 
-function persist(): void { write(PRESETS_KEY, JSON.stringify({ v: 1, presets: getUserPresets() })); }
+function persist(): void { storage.save(JSON.stringify({ v: 1, presets: getUserPresets() })); }
 
 export const newUserId = (): string => `u:${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
