@@ -8,8 +8,8 @@ const MAX_FILE = 1024 * 1024;
 export const exportFileName = (): string => `drum-studio-${new Date().toISOString().slice(0, 10)}.json`;
 
 export function exportJson(st: StudioState): string {
-  const { bpm, swing, ghostOn, mute, solo, volumes } = st;
-  return JSON.stringify({ app: 'drum-studio', v: 1, presets: getUserPresets(), settings: { bpm, swing, ghostOn, mute, solo, volumes } }, null, 2);
+  const { bpm, swing, ghostOn, mute, solo, customMute, customSolo } = st;
+  return JSON.stringify({ app: 'drum-studio', v: 1, presets: getUserPresets(), settings: { bpm, swing, ghostOn, mute, solo, customMute, customSolo } }, null, 2);
 }
 
 export function download(text: string, name: string): void {

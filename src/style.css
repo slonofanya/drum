@@ -5,7 +5,7 @@
   --fg: #e6ebf5; --mut: #a9b6d0; --cy: #22d3ee; --err: #ff9aa2;
   --sat: env(safe-area-inset-top, 0px); --sab: env(safe-area-inset-bottom, 0px);
   --sal: env(safe-area-inset-left, 0px); --sar: env(safe-area-inset-right, 0px);
-  --lab: 5rem; --pad: .6rem;
+  --lab: 5.6rem; --pad: .6rem;
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; }
@@ -28,7 +28,6 @@ button { font: inherit; color: inherit; touch-action: manipulation; }
 .st-btn.danger { color: var(--err); }
 .st-btn[aria-pressed='true'], .st-btn[aria-expanded='true'] { border-color: var(--cy); color: var(--cy); }
 .st-input, .st-search, .st-bpm { font: inherit; min-height: 44px; padding: .3rem .7rem; border-radius: 10px; border: 1px solid var(--ui-line); background: var(--bg); color: var(--fg); }
-.st-range { accent-color: var(--cy); min-height: 44px; width: 100%; touch-action: pan-y; }
 
 /* ---------- Сайдбар / drawer ---------- */
 .st-side { flex: none; width: 300px; display: flex; flex-direction: column; background: var(--panel); border-right: 1px solid var(--line); min-height: 0; padding-left: var(--sal); }
@@ -74,7 +73,6 @@ button { font: inherit; color: inherit; touch-action: manipulation; }
 
 .st-scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: var(--pad) calc(var(--pad) + var(--sar)) var(--pad) calc(var(--pad) + var(--sal)); display: flex; flex-direction: column; gap: .7rem; }
 .st-hint { margin: 0; color: var(--mut); font-size: .85rem; }
-.st-msg { margin: 0; color: var(--mut); font-size: .85rem; min-height: 1.2em; }
 
 /* ---------- Сітка ---------- */
 .st-gridwrap { max-width: 64rem; width: 100%; margin: 0 auto; }
@@ -100,17 +98,19 @@ button { font: inherit; color: inherit; touch-action: manipulation; }
 .st-cell[data-l='3'] { border-style: dashed; border-color: var(--c); }
 .st-cell[data-l='3'] .dot { width: 30%; height: 30%; opacity: .6; }
 .st-cell.now { outline: 2px solid var(--cy); outline-offset: -1px; }
-.st-row.silent .st-cell, .st-row.silent .st-lab { opacity: .35; }
+.st-row.silent .st-cell, .st-row.silent .st-name { opacity: .35; }
+.st-row.muted .st-cell { opacity: .3; filter: grayscale(1); }
+.st-lab { display: flex; align-items: center; gap: 2px; min-width: 0; }
+.st-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.st-lab { position: relative; min-height: 54px; align-items: flex-start; }
+.st-lab .st-name { position: absolute; left: 0; right: 0; bottom: 0; font-size: .55rem; line-height: 8px; pointer-events: none; }
+.st-gm { flex: none; width: 40px; height: 40px; padding: 0; font-size: .8rem; font-weight: 700; border-radius: 8px; border: 1px solid var(--ui-line); background: var(--card); color: var(--fg); cursor: pointer; touch-action: manipulation; }
+.st-gm.mute[aria-pressed='true'] { color: var(--err); border-color: var(--err); }
+.st-gm.solo[aria-pressed='true'] { color: #04222a; background: var(--cy); border-color: var(--cy); }
 
-/* ---------- Інструменти, мікшер ---------- */
+/* ---------- Інструменти ---------- */
 .st-tools { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .4rem; max-width: 64rem; width: 100%; margin: 0 auto; }
 .st-tools .st-btn { min-width: 0; padding-inline: .2rem; font-size: .85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.st-details { max-width: 64rem; width: 100%; margin: 0 auto; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 0 .7rem .7rem; }
-.st-details summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-size: .9rem; }
-.st-mixrow { display: grid; grid-template-columns: 3.5rem 44px 44px 1fr; gap: .4rem; align-items: center; margin-bottom: .3rem; }
-.st-mixname { font-size: .8rem; font-weight: 700; color: var(--c); }
-.st-ms.solo[aria-pressed='true'] { color: #04222a; background: var(--cy); }
-.st-ms[aria-pressed='true']:not(.solo) { color: var(--err); border-color: var(--err); }
 
 /* ---------- Транспорт ---------- */
 .st-transport { flex: none; background: var(--panel); border-top: 1px solid var(--line); padding: .5rem calc(var(--pad) + var(--sar)) calc(.4rem + var(--sab)) calc(var(--pad) + var(--sal)); }
@@ -123,15 +123,47 @@ button { font: inherit; color: inherit; touch-action: manipulation; }
 .st-tap { font-weight: 700; padding: 0 .6rem; flex: none; }
 .st-info { text-align: center; color: var(--mut); font-size: .72rem; margin-top: .3rem; }
 .st-more { display: grid; gap: .3rem; padding-bottom: .5rem; max-width: 40rem; margin: 0 auto; }
+.st-range { accent-color: var(--cy); min-height: 44px; width: 100%; touch-action: pan-y; }
+.st-msg { margin: 0; color: var(--mut); font-size: .85rem; min-height: 1.2em; }
 .st-field { display: grid; grid-template-columns: 3.5rem 1fr 3rem; gap: .5rem; align-items: center; font-size: .85rem; color: var(--mut); }
 .st-field > .st-range { grid-column: 2; }
-
 /* ---------- Діалоги ---------- */
 dialog.dlg { background: var(--panel); color: var(--fg); border: 2px solid var(--ui-line); border-radius: 12px; max-width: min(28rem, calc(100vw - 2rem)); }
 dialog.dlg::backdrop { background: rgba(0, 0, 0, .65); }
 .dlg-actions { display: flex; gap: .6rem; justify-content: flex-end; margin-top: .8rem; }
 .dlg .st-input { width: 100%; }
 .st-err { color: var(--err); margin: .3rem 0 0; min-height: 1.2em; font-size: .85rem; }
+
+
+/* ---------- Кастомні Strudel-треки ---------- */
+.st-sep { grid-column: 1 / -1; font-size: .66rem; letter-spacing: .08em; text-transform: uppercase; color: #a78bfa; border-top: 1px solid #a78bfa66; padding-top: 2px; min-height: 1.1rem; }
+.st-addrow { max-width: 64rem; width: 100%; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.st-voicemsg { color: var(--mut); font-size: .8rem; flex: 1; min-width: 0; }
+
+/* ---------- Код Strudel ---------- */
+.st-deskcode { max-width: 64rem; width: 100%; margin: 0 auto; }
+.st-code { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.st-code-head { width: 100%; min-height: 44px; display: flex; align-items: center; gap: .6rem; padding: 0 .8rem; background: none; border: 0; cursor: pointer; text-align: left; }
+.st-code-title { font: 700 .9rem ui-monospace, Menlo, Consolas, monospace; color: var(--cy); }
+.st-code-status { flex: 1; min-width: 0; font-size: .78rem; color: var(--mut); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.st-code[data-state='err'] .st-code-status { color: var(--err); }
+.st-code[data-state='dirty'] .st-code-status { color: var(--cy); }
+.st-code-caret { transition: transform .15s; }
+.st-code.open .st-code-caret { transform: rotate(180deg); }
+.st-code-body { padding: 0 .6rem .6rem; display: grid; gap: .4rem; }
+.st-code-host { min-height: 9rem; max-height: 24rem; overflow: auto; border: 1px solid var(--ui-line); border-radius: 8px; background: var(--bg); color: var(--mut); font-size: .85rem; }
+.st-code-msg { margin: 0; font-size: .8rem; color: var(--mut); min-height: 1.2em; overflow-wrap: anywhere; }
+.st-code-msg.err { color: var(--err); }
+.st-code-actions { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; }
+.st-code-apply { min-height: 48px; padding-inline: 1.4rem; }
+.st-code-keys { font-size: .72rem; color: var(--mut); }
+.st-sheet { flex: none; }
+.st-sheet:empty { display: none; }
+.st-sheet .st-code { border-radius: 14px 14px 0 0; border-bottom: 0; }
+.st-sheet .st-code-body { max-height: 50vh; overflow-y: auto; }
+.st-sheet .st-code-host { min-height: 7rem; max-height: 28vh; }
+.st-foot { max-width: 64rem; margin: 0 auto; padding-bottom: .6rem; font-size: .75rem; color: var(--mut); overflow-wrap: anywhere; }
+.st-foot a { color: var(--cy); }
 
 /* ---------- Адаптив ---------- */
 @media (max-width: 899px) {
@@ -147,8 +179,13 @@ dialog.dlg::backdrop { background: rgba(0, 0, 0, .65); }
   .st-blk[data-b='1'] .st-row { grid-template-columns: repeat(8, minmax(0, 1fr)); }
   .st-blk[data-b='1'] .st-lab { display: none; }
   .st-blk[data-b='1'] { margin-left: .4rem; }
-  .st-tools { grid-template-columns: repeat(8, auto); }
+  .st-tools { grid-template-columns: repeat(9, auto); }
+  :root { --lab: 9rem; }
+  .st-lab { min-height: 40px; align-items: center; }
+  .st-lab .st-name { position: static; font-size: .72rem; line-height: normal; margin-left: .2rem; }
 }
 /* Телефон: клітинки не нижче 44px за висотою (тач-ціль), на вузьких екранах зменшуємо лише підпис доріжки. */
 @media (max-width: 699px) { .st-cell { height: 48px; } }
+@media (max-width: 359px) { :root { --lab: 5.2rem; } }
 @media (max-height: 520px) and (orientation: landscape) { .st-info { display: none; } }
+.st-import { width: 100%; margin-top: .4rem; }

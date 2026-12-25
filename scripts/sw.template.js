@@ -5,15 +5,25 @@ const PRECACHE = __PRECACHE__;
 const SCOPE = new URL(self.registration.scope).pathname;
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE).then((c) => c.addAll(PRECACHE)));
+  event.waitUntil(caches.open(CACHE).then((c) => c.addAll(PRECACHE)).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k.startsWith('drum-shell-') && k !== CACHE).map((k) => caches.delete(k)))),
+      Promise.all(keys.filter((k) => k.startsWith('drum-shell-') && k !== CACHE).map((k) => caches.delete(k)))
+    ).then(() => self.clients.claim()),
   );
 });
+
+const LAB = SCOPE + 'lab/';
+
+// Нормалізує шлях навігації до файлу в кеші: /x/ -> /x/index.html, /x -> /x/index.html.
+function navPath(pathname) {
+  if (pathname.endsWith('/')) return pathname + 'index.html';
+  if (!/\.[a-z0-9]+$/i.test(pathname.split('/').pop())) return pathname + '/index.html';
+  return pathname;
+}
 
 self.addEventListener('fetch', (event) => {
   const req = event.request;
@@ -24,12 +34,14 @@ self.addEventListener('fetch', (event) => {
   if (!isNav && !PRECACHE.includes(url.pathname)) return;
   event.respondWith(
     caches.open(CACHE).then(async (cache) => {
-      const hit = await cache.match(isNav ? SCOPE : url.pathname, { ignoreSearch: true });
+      const key = isNav ? navPath(url.pathname) : url.pathname;
+      const hit = await cache.match(key, { ignoreSearch: true });
       if (hit) return hit;
       try {
         return await fetch(req);
       } catch (e) {
-        if (isNav) { const idx = await cache.match(SCOPE + 'index.html'); if (idx) return idx; }
+        // Оболонка Studio — лише для невідомих шляхів поза /lab/.
+        if (isNav && !url.pathname.startsWith(LAB)) { const idx = await cache.match(SCOPE + 'index.html'); if (idx) return idx; }
         throw e;
       }
     }),

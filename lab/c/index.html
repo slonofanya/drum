@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="uk">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#14161a" />
+    <title>Слухай · варіант C · Сесія й прогрес</title>
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <header class="top">
+      <h1>Слухай · C <small>Сесія й прогрес</small></h1>
+      <div class="mic" id="mic"><span class="dot"></span><span id="micTxt">Мікрофон вимкнено</span>
+        <button id="stopMic" class="btn sm" hidden>Стоп</button></div>
+    </header>
+    <p class="priv">Звук обробляється лише в браузері, не записується й не надсилається.</p>
+    <div id="err" class="err" role="alert" hidden></div>
+    <nav class="tabs" id="tabs">
+      <button data-tab="cal" class="on">Калібрування</button><button data-tab="live">Сесія</button>
+      <button data-tab="sum">Підсумок</button><button data-tab="prog">Прогрес</button>
+    </nav>
+    <main>
+      <section id="cal" class="panel">
+        <h2>Калібрування</h2>
+        <div class="card"><h3>1. Латентність (8 кліків)</h3>
+          <p>Грай (або торкайся кнопки) точно під клік. Медіана відхилення стане офсетом.</p>
+          <button class="btn" id="calLat">Почати 8 кліків</button> <button class="btn" id="calTap">Тап</button>
+          <p id="calLatOut" class="out">—</p></div>
+        <div class="card"><h3>2. Шум кімнати (3 с тиші)</h3>
+          <button class="btn" id="calNoise">Виміряти</button><p id="calNoiseOut" class="out">—</p></div>
+        <div class="card"><h3>3. Чутливість і допуск</h3>
+          <label>Чутливість <output id="sensV"></output><input type="range" id="sens" min="0" max="100" /></label>
+          <label>Допуск вчасності ±<output id="tolV"></output> мс<input type="range" id="tol" min="20" max="80" step="5" /></label>
+          <canvas id="calWave" class="wave" width="340" height="60"></canvas>
+          <p class="out">Виявлено ударів: <b id="calHits">0</b></p></div>
+        <div class="row"><button class="btn" id="calSkip">Пропустити (типові)</button><button class="btn" id="calReset">Скинути калібрування</button>
+          <button class="btn pri" id="calDone">Готово → до сесії</button></div>
+      </section>
+      <section id="live" class="panel" hidden>
+        <div class="bpm"><button class="btn" data-d="-5">−5</button><button class="btn" data-d="-1">−1</button>
+          <div class="big"><span id="bpm">90</span><small>BPM</small></div>
+          <button class="btn" data-d="1">+1</button><button class="btn" data-d="5">+5</button></div>
+        <div class="live-stats"><div><b id="hitN">0</b><small>ударів</small></div><div><b id="barN">—</b><small>такт</small></div>
+          <div><b id="lastDev">—</b><small>мс</small></div></div>
+        <svg id="spark" class="spark" viewBox="0 0 320 60"></svg>
+        <canvas id="wave" class="wave" width="340" height="60"></canvas>
+        <div class="row opts">
+          <label class="chk"><input type="checkbox" id="speaker" checked /> Без навушників</label>
+          <label class="chk">Ціль <select id="target"><option value="quarters">чверті</option><option value="eighths">вісімки</option></select></label>
+        </div>
+        <div class="row"><button class="btn pri" id="start">Старт (мікрофон)</button><button class="btn" id="demo">Demo-режим</button><button class="btn" id="stop" hidden>Стоп</button></div>
+        <p id="liveMsg" class="out"></p>
+      </section>
+      <section id="sum" class="panel" hidden></section>
+      <section id="prog" class="panel" hidden></section>
+    </main>
+    <script type="module" src="/src/lab/c/main.ts"></script>
+  </body>
+</html>

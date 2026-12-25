@@ -1,12 +1,20 @@
 import { clampBpm, TRACKS, type TrackId, type Tracks } from './presets';
-import type { Flags, Volumes } from './store';
+import type { Flags } from './store';
+import { sampleBased, type CustomTrack } from './code/custom';
+import { voice } from './code/strudelVoice';
 
 const LOOKAHEAD = 0.1; // секунд
 const LOOKAHEAD_HIDDEN = 1.2; // секунд, коли вкладка прихована (таймери тротляться до ~1 с)
 const TICK_MS = 25;
 const GHOST_VEL = 0.22;
 
-export interface Mix { ghostOn: boolean; mute: Flags; solo: Flags; volumes: Volumes; swing: number }
+export interface Mix {
+  ghostOn: boolean; mute: Flags; solo: Flags; swing: number;
+  customMute: Record<string, boolean>; customSolo: Record<string, boolean>;
+}
+
+/** Чи є хоч один solo серед наших і кастомних треків. */
+export const anySolo = (mix: Mix): boolean => TRACKS.some((k) => mix.solo[k]) || Object.values(mix.customSolo).some(Boolean);
 
 /** Множник гучності за рівнем клітинки: 1 звичайна, 2 акцент, 3 тиха. */
 export const LEVEL_VEL = [0, 1, 1.3, 0.35];
@@ -14,8 +22,12 @@ export const LEVEL_VEL = [0, 1, 1.3, 0.35];
 /** Чи грає доріжка за правилами mute/solo/ghost (solo перемагає mute). */
 export function audible(t: TrackId, mix: Mix): boolean {
   if (t === 'ghost' && !mix.ghostOn) return false;
-  const anySolo = TRACKS.some((k) => mix.solo[k]);
-  return anySolo ? mix.solo[t] : !mix.mute[t];
+  return anySolo(mix) ? mix.solo[t] : !mix.mute[t];
+}
+
+/** Те саме для кастомного треку за id. */
+export function audibleCustom(id: string, mix: Mix): boolean {
+  return anySolo(mix) ? !!mix.customSolo[id] : !mix.customMute[id];
 }
 
 export const audioSupported = (): boolean =>
@@ -34,11 +46,11 @@ export class StudioEngine {
   private bpm = 174;
   playing = false;
 
-  constructor(private getTracks: () => Tracks, private getMix: () => Mix) {}
+  constructor(private getTracks: () => Tracks, private getMix: () => Mix, private getCustom: () => CustomTrack[] = () => []) {}
 
   get state(): AudioContextState | 'none' { return this.ctx ? this.ctx.state : 'none'; }
 
-  setBpm(b: number): void { this.bpm = clampBpm(b); } // діє з наступного запланованого кроку
+  setBpm(b: number): void { this.bpm = clampBpm(b); voice.setBpm(this.bpm); } // діє з наступного запланованого кроку
 
   /** Створює або відновлює контекст; викликати з обробника жесту. */
   async ensure(): Promise<boolean> {
@@ -58,9 +70,17 @@ export class StudioEngine {
       for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
     }
     if (this.ctx.state === 'suspended') { try { await this.ctx.resume(); } catch { /* ігноруємо */ } }
+    this.syncCustom();
     return true;
   }
   private bus: AudioNode | null = null;
+
+  /** Підключає рушій Strudel, коли з'являється кастомний трек (лише після жесту, коли контекст уже є). */
+  syncCustom(): void {
+    const c = this.getCustom();
+    if (!this.ctx || !this.bus || !c.length) return;
+    void voice.init(this.ctx, this.bus).then(() => { if (this.getCustom().some((t) => sampleBased(t.sound))) void voice.loadSamples(); });
+  }
 
   async start(): Promise<boolean> {
     if (this.playing) return true;
@@ -79,6 +99,7 @@ export class StudioEngine {
     this.timer = 0;
     this.playing = false;
     this.queue = [];
+    voice.silenceAll();
   }
 
   /** У прихованій вкладці таймери тротляться: збільшуємо наперед заплановану частину. */
@@ -98,17 +119,18 @@ export class StudioEngine {
       const dur = 60 / this.bpm / 4;
       // Swing: непарні 16-ті (індекс 1,3,…) зсуваються пізніше; наступний крок не зсувається.
       const at = this.next + (this.step % 2 === 1 ? this.getMix().swing / 100 * dur * 0.5 : 0);
-      this.schedule(this.step, at);
+      this.schedule(this.step, at, dur);
       this.queue.push({ step: this.step, time: at });
       this.next += dur;
       this.step = (this.step + 1) % 16;
     }
   }
 
-  private schedule(step: number, time: number): void {
+  private schedule(step: number, time: number, dur: number): void {
     const tracks = this.getTracks();
     const mix = this.getMix();
-    for (const t of TRACKS) if (tracks[t][step] && audible(t, mix)) this.voice(t, time, (LEVEL_VEL[tracks[t][step]] ?? 1) * mix.volumes[t]);
+    for (const t of TRACKS) if (tracks[t][step] && audible(t, mix)) this.voice(t, time, (LEVEL_VEL[tracks[t][step]] ?? 1));
+    for (const c of this.getCustom()) if (c.steps[step] && audibleCustom(c.id, mix)) voice.play(c, time, dur);
   }
 
   /** Поточний крок для малювання playhead за часом контексту; -1, якщо нічого не грає. */
@@ -127,7 +149,14 @@ export class StudioEngine {
   async preview(t: TrackId, level = 1): Promise<void> {
     if (!(await this.ensure()) || !this.ctx) return;
     if (!audible(t, this.getMix())) return;
-    this.voice(t, this.ctx.currentTime + 0.005, (LEVEL_VEL[level] ?? 1) * this.getMix().volumes[t]);
+    this.voice(t, this.ctx.currentTime + 0.005, (LEVEL_VEL[level] ?? 1));
+  }
+
+  /** Прев'ю кастомного треку. */
+  async previewCustom(c: CustomTrack): Promise<void> {
+    if (!(await this.ensure()) || !this.ctx) return;
+    if (!audibleCustom(c.id, this.getMix())) return;
+    voice.play(c, this.ctx.currentTime + 0.005, 60 / this.bpm / 4);
   }
 
   private env(g: GainNode, t0: number, peak: number, dur: number): void {

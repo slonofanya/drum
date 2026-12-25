@@ -1,3 +1,5 @@
+import type { CustomTrack } from './code/custom';
+
 export const TRACKS = ['ride', 'hat', 'snare', 'ghost', 'kick'] as const;
 export type TrackId = (typeof TRACKS)[number];
 export type Tracks = Record<TrackId, number[]>;
@@ -14,6 +16,23 @@ export interface Preset {
   sticking?: string;
   hint?: string;
   tracks: Tracks;
+  /** Кастомні Strudel-треки (опційно). */
+  custom?: CustomTrack[];
+  /** Метадані імпорту з треку (лише числа; аудіо й ім'я файлу не зберігаються). */
+  import?: ImportMeta;
+}
+
+export interface ImportMeta {
+  /** `demucs` зарезервовано, поки не використовується; `ai` — відкладено. */
+  method: 'dsp' | 'ai' | 'demucs';
+  bpm: number;
+  /** 0..1 */
+  confidence: number;
+  /** Запропонований swing, 0..100 (не застосовується автоматично). */
+  swing: number;
+  bars: number;
+  bar: number;
+  skipped: number;
 }
 
 export const LEVEL_LABEL: Record<Level, string> = { beginner: 'Beginner', intermediate: 'Intermediate', advanced: 'Advanced' };
@@ -22,6 +41,7 @@ export const TRACK_LABEL: Record<TrackId, string> = {
 };
 export const STEP_LABELS = ['1', 'e', '&', 'a', '2', 'e', '&', 'a', '3', 'e', '&', 'a', '4', 'e', '&', 'a'];
 export const USER_CATEGORY = 'Мої пресети';
+export const IMPORT_CATEGORY = 'Імпорт';
 
 const row = (s: string): number[] => Array.from({ length: 16 }, (_, i) => (s[i] === 'x' ? 1 : 0));
 type Rows = [string, string, string, string, string];
