@@ -6,9 +6,15 @@ const med = (a: number[]): number => q(a, 0.5);
 
 /** Квантує онсети у такти по 16 кроків. Повертає порожній список, якщо повного такту немає. */
 export function buildBars(onsets: Onset[], g: Grid, duration: number, swing = 0): Tracks[] {
+  return buildBarsStat(onsets, g, duration, swing).bars;
+}
+
+/** Те саме, що buildBars, але ще рахує удари, що не потрапили в жоден крок (поза тактами, відкинуті слабкі). */
+export function buildBarsStat(onsets: Onset[], g: Grid, duration: number, swing = 0): { bars: Tracks[]; skipped: number } {
   const nSteps = Math.floor((duration - g.phase) / g.step);
   const bars = Math.floor((nSteps - g.downbeat) / 16);
-  if (bars < 1) return [];
+  if (bars < 1) return { bars: [], skipped: onsets.length };
+  let skipped = 0;
   const out: Tracks[] = Array.from({ length: bars }, emptyTracks);
   const snareMed = q(onsets.filter((o) => o.band === 'snare').map((o) => o.s), 0.75);
   const hatMed = med(onsets.filter((o) => o.band === 'hat').map((o) => o.s));
@@ -26,17 +32,30 @@ export function buildBars(onsets: Onset[], g: Grid, duration: number, swing = 0)
   for (const o of onsets) if (o.band === 'snare' && o.s >= 0.45 * snareMed) { const p = place(o); if (p) snareAt.add(`${p.bar}:${p.step}`); }
   for (const o of onsets) {
     const p = place(o);
-    if (!p) continue;
+    if (!p) { skipped++; continue; }
     const t = out[p.bar];
     if (o.band === 'kick') t.kick[p.step] = 1;
     else if (o.band === 'snare') { if (o.s >= 0.45 * snareMed) t.snare[p.step] = 1; else t.ghost[p.step] = 1; }
     else {
       // Високі частоти малого дають «фантомний» хет на тому ж кроці — відкидаємо слабкі.
-      if (snareAt.has(`${p.bar}:${p.step}`) && o.s < 0.6 * hatMed) continue;
+      if (snareAt.has(`${p.bar}:${p.step}`) && o.s < 0.6 * hatMed) { skipped++; continue; }
       if (o.open) t.ride[p.step] = 1; else t.hat[p.step] = 1;
     }
   }
-  return out;
+  return { bars: out, skipped };
+}
+
+/** Індекси тактів, що лишаються після відкидання однакових сусідніх; порожні такти пропускаються. */
+export function dedupeConsecutive(bars: Tracks[]): number[] {
+  const keep: number[] = [];
+  let prev = '';
+  bars.forEach((t, i) => {
+    if (hits(t) === 0) return;
+    const k = key(t);
+    if (k !== prev) keep.push(i);
+    prev = k;
+  });
+  return keep;
 }
 
 export const hits = (t: Tracks): number => TRACKS.reduce((a, k) => a + t[k].filter(Boolean).length, 0);

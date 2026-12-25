@@ -24,4 +24,7 @@ export interface AnalysisResult {
   onsets: Onset[];
   bars: Tracks[];
   duration: number;
+  /** Не вдалося розмістити в сітці (поза тактами, відкинуті слабкі). */
+  skipped: number;
+  warnings: { drift: boolean; meter: boolean };
 }
