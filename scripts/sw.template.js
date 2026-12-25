@@ -17,6 +17,8 @@ self.addEventListener('activate', (event) => {
 });
 
 const LAB = SCOPE + 'lab/';
+const LINKS = SCOPE + 'links';
+const API = SCOPE + 'api/';
 
 // Нормалізує шлях навігації до файлу в кеші: /x/ -> /x/index.html, /x -> /x/index.html.
 function navPath(pathname) {
@@ -30,6 +32,7 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin || !url.pathname.startsWith(SCOPE)) return;
+  if (url.pathname.startsWith(API)) return; // дані бази: лише мережа, без кешу
   const isNav = req.mode === 'navigate';
   if (!isNav && !PRECACHE.includes(url.pathname)) return;
   event.respondWith(
@@ -40,8 +43,8 @@ self.addEventListener('fetch', (event) => {
       try {
         return await fetch(req);
       } catch (e) {
-        // Оболонка Studio — лише для невідомих шляхів поза /lab/.
-        if (isNav && !url.pathname.startsWith(LAB)) { const idx = await cache.match(SCOPE + 'index.html'); if (idx) return idx; }
+        // Оболонка Studio — лише для невідомих шляхів поза /lab/ та /links/.
+        if (isNav && !url.pathname.startsWith(LAB) && !url.pathname.startsWith(LINKS)) { const idx = await cache.match(SCOPE + 'index.html'); if (idx) return idx; }
         throw e;
       }
     }),

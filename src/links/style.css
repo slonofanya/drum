@@ -1,0 +1,10 @@
+html { scroll-behavior: smooth; }
+#app { max-width: 960px; }
+h3 { font-size: 1.05rem; margin: 0 0 .2rem; }
+#app > section > h2 { margin-top: 1.4rem; }
+.anchors { display: flex; flex-wrap: wrap; gap: .5rem; margin: .6rem 0; }
+.cards { display: grid; grid-template-columns: minmax(0, 1fr); gap: .7rem; }
+.cards .card { display: flex; flex-direction: column; margin: 0; overflow-wrap: anywhere; }
+.cards .actions { margin-top: auto; padding-top: .6rem; }
+.badge.ready { color: #4cc38a; border-color: #4cc38a; }
+@media (min-width: 720px) { .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

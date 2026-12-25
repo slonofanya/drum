@@ -414,7 +414,7 @@ export function mountStudio(root: HTMLElement): void {
   const foot = h('footer', { class: 'st-foot' },
     'Вихідний код — AGPL-3.0-or-later: ', h('a', { href: 'https://github.com/slonofanya/drum', target: '_blank', rel: 'noopener' }, 'github.com/slonofanya/drum'),
     '. Звуки й редактор: ', h('a', { href: 'https://strudel.cc', target: '_blank', rel: 'noopener' }, 'Strudel'), ' (AGPL). Семпли Strudel завантажуються з мережі лише за потреби. ',
-    h('a', { href: import.meta.env.BASE_URL + 'lab/' }, 'Лабораторія'), '.');
+    h('a', { href: import.meta.env.BASE_URL + 'links/' }, 'Усі посилання'), '.');
 
   const main = h('div', { class: 'st-col' }, topbar,
     h('main', { class: 'st-scroll', id: 'top' }, hint, h('div', { class: 'st-gridwrap' }, grid.el), addRow, tools, deskCode, msg, fileIn, foot),
@@ -450,4 +450,15 @@ export function mountStudio(root: HTMLElement): void {
   nav.reveal();
   if (!audioSupported()) say('Web Audio не підтримується в цьому браузері: сітку можна редагувати без звуку.');
   else if (!isStorageOk()) say('Збереження недоступне: налаштування зникнуть після закриття сторінки.');
+
+  // Прямі посилання з каталогу: ?open=import, ?open=code.
+  const params = new URLSearchParams(location.search);
+  const want = params.get('open');
+  if (want !== null) {
+    params.delete('open');
+    const rest = params.toString();
+    history.replaceState(history.state, '', `${location.pathname}${rest ? `?${rest}` : ''}${location.hash}`);
+    if (want === 'import') void openImport(null);
+    else if (want === 'code') { panel.expand(); requestAnimationFrame(() => panel.el.scrollIntoView({ block: 'nearest' })); }
+  }
 }

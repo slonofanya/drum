@@ -8,6 +8,8 @@ export interface CodePanel {
   el: HTMLElement;
   /** Оновлює код із сітки (не чіпає текст, поки редактор у фокусі). */
   setCode: (text: string) => void;
+  /** Розгортає панель (пряме посилання ?open=code). */
+  expand: () => void;
   /** Розміщує панель: під сіткою (десктоп) або шторкою над транспортом (≤600px). */
   place: (desktop: HTMLElement, sheet: HTMLElement) => void;
 }
@@ -89,6 +91,7 @@ export function createCodePanel(hooks: { apply: (text: string) => ApplyOutcome }
   paintOpen();
   return {
     el,
+    expand: () => { open = true; paintOpen(); },
     setCode: (text) => {
       code = text;
       if (!ed) return;
