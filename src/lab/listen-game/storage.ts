@@ -39,6 +39,19 @@ export const store = {
     } catch { return null; }
   },
   setNoise: (n: Noise): void => set('noise', JSON.stringify(n)),
+  view: (): 'highway' | 'staff' => (get('view') === 'staff' ? 'staff' : 'highway'),
+  setView: (v: 'highway' | 'staff'): void => set('view', v),
+  tempoPct: (): number => Math.round(num('tempoPct', 100, 50, 100) / 5) * 5,
+  setTempoPct: (v: number): void => set('tempoPct', String(v)),
+  loop: (): number => { const n = num('loop', 4, 1, 8); return [1, 2, 4, 8].includes(n) ? n : 4; },
+  setLoop: (v: number): void => set('loop', String(v)),
+  haptics: (): boolean => get('haptics') !== '0',
+  setHaptics: (v: boolean): void => set('haptics', v ? '1' : '0'),
+  /** Лише числа/літера оцінки/дата — окремо від числового best (зворотна сумісність). */
+  bestMeta: (preset: string, d: Difficulty): { acc: number; grade: string; date: string } | null => {
+    try { const o = JSON.parse(get(`bestmeta.${preset}.${d}`) ?? 'null'); return o && typeof o.acc === 'number' ? o : null; } catch { return null; }
+  },
+  setBestMeta: (preset: string, d: Difficulty, m: { acc: number; grade: string; date: string }): void => set(`bestmeta.${preset}.${d}`, JSON.stringify(m)),
   best: (preset: string, d: Difficulty): number => num(`best.${preset}.${d}`, 0, 0, 1e9),
   setBest: (preset: string, d: Difficulty, s: number): void => set(`best.${preset}.${d}`, String(Math.round(s))),
   clearAll: (): void => {

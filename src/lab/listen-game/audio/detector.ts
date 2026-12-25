@@ -36,6 +36,9 @@ export class OnsetDetector {
   private until: [number, number, number] = [0, 0, 0];
   private pend: { t: number; end: number; peak: [number, number, number]; base: [number, number, number]; cw: number; ce: number } | null = null;
   private primed = 0;
+  private floor: [number, number, number] = [FLOOR, FLOOR, FLOOR];
+  /** Множник порога (гейт «хвоста динаміка»), виставляє сесія. */
+  boost = 1;
   constructor(private o: DetectorOpts) {}
 
   set sens(v: number) { this.o.sens = v; }
@@ -43,14 +46,14 @@ export class OnsetDetector {
   private thrDb(): number { return 15 - 11 * this.o.sens; }
   private gate(i: number): number {
     const n = this.o.noise ? this.o.noise[i] : FLOOR * 4;
-    return Math.max(FLOOR, n * (3.2 - 2 * this.o.sens));
+    return Math.max(FLOOR, n * (3.2 - 2 * this.o.sens), this.floor[i] * 2.5) * this.boost;
   }
   /** Поточні пороги (для індикатора калібрування): сума гейтів по смугах. */
   gateLevel(): number { return Math.max(this.gate(0), this.gate(1), this.gate(2)); }
 
   push(f: Frame): HitEvent | null {
-    if (this.primed < 20) { this.primed++; for (let i = 0; i < 3; i++) this.base[i] = Math.max(f.e[i], FLOOR); this.prev = [...f.e]; return null; }
-    const ratio = 10 ** (this.thrDb() / 20);
+    if (this.primed < 20) { this.primed++; for (let i = 0; i < 3; i++) { this.base[i] = Math.max(f.e[i], FLOOR); this.floor[i] = this.base[i]; } this.prev = [...f.e]; return null; }
+    const ratio = 10 ** (this.thrDb() / 20) * (this.boost > 1 ? 1.2 : 1);
     let out: HitEvent | null = null;
     if (this.pend) {
       const p = this.pend;
@@ -75,6 +78,9 @@ export class OnsetDetector {
       const k = v > this.base[i] ? (this.pend ? 0 : 0.015) : 0.2;
       this.base[i] += (v - this.base[i]) * k;
       this.prev[i] = v;
+      // повільна оцінка шумової підлоги (швидко вниз, дуже повільно вгору)
+      this.floor[i] += (v - this.floor[i]) * (v < this.floor[i] ? 0.1 : 0.0008);
+      if (this.floor[i] < FLOOR) this.floor[i] = FLOOR;
     }
     return out;
   }

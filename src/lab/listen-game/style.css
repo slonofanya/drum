@@ -8,7 +8,7 @@
 html, body { margin: 0; height: 100%; }
 body { background: radial-gradient(ellipse at top, var(--bg2), var(--bg) 70%) fixed; color: var(--fg); font: 16px/1.4 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; overscroll-behavior: none; }
 :focus-visible { outline: 3px solid var(--cy); outline-offset: 2px; }
-#app { height: 100%; max-width: 640px; margin: 0 auto; display: flex; flex-direction: column; }
+#app { height: 100%; max-width: 900px; margin: 0 auto; display: flex; flex-direction: column; }
 h1 { font-size: 1.25rem; margin: 0; } h2 { font-size: 1.05rem; margin: 0 0 .4rem; }
 p { margin: .3rem 0; } .mut { color: var(--mut); font-size: .85rem; }
 .lg-screen { flex: 1; min-height: 0; overflow-y: auto; padding: calc(.8rem + var(--sat)) .9rem calc(1rem + var(--sab)); display: flex; flex-direction: column; gap: .8rem; }
@@ -69,3 +69,43 @@ input[type='range'] { width: 100%; min-height: 44px; accent-color: var(--cy); }
 .lg-table { width: 100%; border-collapse: collapse; font-size: .85rem; }
 .lg-table th, .lg-table td { text-align: left; padding: .3rem .2rem; border-bottom: 1px solid var(--line); }
 .lg-chip { display: inline-block; width: .7rem; height: .7rem; border-radius: 50%; margin-right: .4rem; }
+
+/* Покращення гри D + нотний стан */
+.lg-seg2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: .4rem; }
+.lg-seg4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: .4rem; }
+.lg-btn.sm { min-height: 44px; padding: .2rem .55rem; font-size: .8rem; }
+.lg-top { grid-template-columns: auto 1fr auto; }
+.lg-top .lg-score small { display: block; font: 600 .7rem system-ui, sans-serif; color: var(--mut); }
+.lg-right .lg-seg2 { gap: .25rem; }
+.lg-banner { display: none; padding: .35rem .7rem; font-size: .8rem; color: var(--warn); background: color-mix(in srgb, var(--warn) 10%, var(--panel)); border-bottom: 1px solid var(--line); }
+.lg-banner.on { display: block; }
+.lg-pads { display: grid; grid-template-columns: repeat(3, 1fr); gap: .4rem; padding: .4rem .7rem 0; background: var(--panel); }
+.lg-pad { min-height: 52px; border-radius: 12px; border: 2px solid var(--c); background: color-mix(in srgb, var(--c) 14%, var(--card)); color: var(--fg); font: 700 .9rem system-ui, sans-serif; touch-action: manipulation; user-select: none; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.lg-pad:active { background: color-mix(in srgb, var(--c) 45%, var(--card)); }
+.lg-pad small { font-size: .65rem; color: var(--mut); }
+.lg-bottom { flex-wrap: wrap; }
+.lg-bottom .lg-mic { flex: none; }
+.lg-bottom .lg-meterbar { min-width: 60px; }
+.lg-staff { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-62%); padding: 0 .3rem; }
+.st-svg { width: 100%; height: auto; display: block; overflow: visible; }
+.st-n { color: #e6ebf5; }
+.st-n.lit { color: var(--c); }
+.st-n.lit ellipse, .st-n.lit line { filter: drop-shadow(0 0 4px var(--c)); }
+.st-head { stroke: var(--cy); stroke-width: 2; opacity: .85; will-change: transform; }
+.st-pop { animation: st-pop 1.1s ease-out forwards; }
+@keyframes st-pop { from { opacity: 1; } 60% { opacity: .9; } to { opacity: 0; } }
+.lg-verdict { top: 8%; }
+[data-view='staff'] .lg-verdict { top: 4%; }
+.lg-grade { font: 900 4rem/1 system-ui, sans-serif; text-align: center; }
+.g-S { color: #22d3ee; } .g-A { color: #10b981; } .g-B { color: #facc15; } .g-C { color: #fb923c; }
+.lg-picker { display: flex; flex-direction: column; gap: .4rem; }
+.lg-cur { font-weight: 700; font-size: .95rem; }
+.lg-tree { max-height: 240px; overflow-y: auto; border: 1px solid var(--line); border-radius: 10px; padding: .2rem .4rem; background: var(--bg); }
+.lg-node > summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-size: .85rem; color: var(--mut); }
+.lg-item { display: flex; justify-content: space-between; width: 100%; min-height: 44px; align-items: center; text-align: left; padding: .2rem .6rem; background: transparent; color: var(--fg); border: 0; border-radius: 8px; font-size: .9rem; }
+.lg-item[aria-selected='true'] { background: color-mix(in srgb, var(--cy) 18%, var(--bg)); color: var(--cy); font-weight: 700; }
+.lg-item small { color: var(--mut); }
+@media (prefers-reduced-motion: reduce) { .st-n.lit ellipse, .st-n.lit line { filter: none; } }
+.lg-right .lg-btn.sm { min-width: 0; padding: .2rem .45rem; font-size: .72rem; line-height: 1.1; }
+.lg-top { gap: .3rem; padding-left: .5rem; padding-right: .5rem; }
+.lg-combo { min-width: 3.6rem; }

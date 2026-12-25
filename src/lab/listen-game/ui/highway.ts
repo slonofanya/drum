@@ -15,6 +15,8 @@ export class Highway {
   private h = 0;
   private reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   bpm = 90;
+  /** Допуск, сек — для смуги «вікна влучання» навколо лінії. */
+  tol = 0.05;
   /** Рівень входу 0..1 для пульсації лінії удару. */
   level = 0;
 
@@ -37,6 +39,13 @@ export class Highway {
     this.cv.style.width = this.w + 'px'; this.cv.style.height = this.h + 'px';
     this.g.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
+
+  /** Смуга за x (клієнтські координати) для тапу. */
+  laneAt(clientX: number): Lane {
+    const r = this.cv.getBoundingClientRect();
+    return LANES[Math.max(0, Math.min(2, Math.floor(((clientX - r.left) / r.width) * 3)))];
+  }
+  get el(): HTMLCanvasElement { return this.cv; }
 
   flash(lane: Lane, color: string, now: number): void { this.flashes.push({ lane, at: now, color }); }
   pop(lane: Lane, text: string, color: string, now: number): void { this.pops.push({ lane, at: now, text, color }); }
@@ -89,7 +98,11 @@ export class Highway {
       const cx = LANES.indexOf(n.lane) * laneW + laneW / 2;
       const col = LANE_COLOR[n.lane];
       if (n.result) {
-        if (n.result.v === 'MISS') { g.globalAlpha = 0.35; g.fillStyle = '#ff6b6b'; this.disc(cx, y, rad * 0.8); g.globalAlpha = 1; }
+        if (n.result.v === 'MISS' || n.result.v === 'WRONG') {
+          g.globalAlpha = 0.45; g.fillStyle = '#ff3b3b'; this.disc(cx, y, rad * 0.8);
+          g.strokeStyle = '#fff'; g.lineWidth = 3; g.beginPath(); g.moveTo(cx - rad * 0.4, y - rad * 0.4); g.lineTo(cx + rad * 0.4, y + rad * 0.4); g.moveTo(cx + rad * 0.4, y - rad * 0.4); g.lineTo(cx - rad * 0.4, y + rad * 0.4); g.stroke();
+          g.globalAlpha = 1;
+        }
         continue;
       }
       g.globalAlpha = n.ghost ? 0.5 : 1;
@@ -98,6 +111,10 @@ export class Highway {
       g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 2; g.stroke();
       g.globalAlpha = 1;
     }
+    // вікно влучання (допуск) навколо лінії
+    const bandH = Math.max(3, (this.tol / look) * hitY);
+    g.fillStyle = 'rgba(34,211,238,.10)';
+    g.fillRect(0, hitY - bandH, w, bandH * 2);
     // лінія удару
     const pulse = this.reduced ? 0 : this.level * 6;
     g.strokeStyle = '#e6ebf5'; g.lineWidth = 3 + pulse;
