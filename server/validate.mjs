@@ -2,7 +2,7 @@
 // Формати повторюють клієнтську санітизацію (src/studio/userPresets.ts, store.ts та лаб-сховища).
 
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
-const num = (v, lo = -1e12, hi = 1e12) => typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi;
+const num = (v, lo = -1e15, hi = 1e15) => typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi;
 const numOrNull = (v) => v === null || num(v);
 const str = (v, n) => typeof v === 'string' && v.length <= n;
 const TRACKS = ['ride', 'hat', 'snare', 'ghost', 'kick'];
