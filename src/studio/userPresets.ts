@@ -1,6 +1,7 @@
 import { clampBpm, cloneTracks, IMPORT_CATEGORY, TRACKS, USER_CATEGORY, type ImportMeta, type Level, type Preset, type Tracks } from './presets';
 import { cloneCustom, sanitizeCustom, type CustomTrack } from './code/custom';
 import { PRESETS_KEY, read, write } from './store';
+import { deletedPreset } from '../sync/signal';
 
 export const MAX_PRESETS = 200;
 const LEVELS: (Level | null)[] = ['beginner', 'intermediate', 'advanced', null];
@@ -48,7 +49,7 @@ export function sanitizePreset(v: unknown): Preset | null {
   };
 }
 
-/** Сховище користувацьких пресетів (зараз лише localStorage; місце для майбутньої синхронізації з БД). */
+/** Сховище користувацьких пресетів (localStorage; з базою синхронізує src/sync/). */
 export interface PresetStorage { load(): string | null; save(json: string): void }
 export const localPresetStorage: PresetStorage = { load: () => read(PRESETS_KEY), save: (j) => write(PRESETS_KEY, j) };
 let storage: PresetStorage = localPresetStorage;
@@ -101,6 +102,7 @@ export function duplicateUserPreset(src: Preset): Preset | null {
 }
 export function deleteUserPreset(id: string): void {
   list = getUserPresets().filter((x) => x.id !== id);
+  deletedPreset(id);
   persist();
 }
 

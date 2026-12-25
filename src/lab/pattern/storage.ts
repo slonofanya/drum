@@ -1,4 +1,6 @@
 // Сховище варіанта B: лише числа/ідентифікатори (жодного аудіо).
+import { changed, erased, onRemote } from '../../sync/signal';
+
 export const KEY = 'drum.lab.pattern.v1';
 
 export interface Calib { offsetMs: number; noiseRms: number; sens: number; tolMs: number; calibrated: boolean }
@@ -35,7 +37,9 @@ function load(): Store {
 }
 
 let store = load();
-const save = (): void => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch { /* ignore */ } };
+// Дані з бази: оновити копію в пам'яті, щоб наступний запис їх не перезаписав.
+onRemote(() => { store = load(); });
+const save = (): void => { try { localStorage.setItem(KEY, JSON.stringify(store)); changed(); } catch { /* ignore */ } };
 
 export const getCalib = (): Calib => ({ ...store.calib });
 export function setCalib(p: Partial<Calib>): void { store.calib = { ...store.calib, ...p }; save(); }
@@ -44,4 +48,5 @@ export function addHistory(h: HistoryItem): void { store.history = [...store.his
 export function clearAll(): void {
   try { localStorage.removeItem(KEY); } catch { /* ignore */ }
   store = { v: 1, calib: { ...DEFAULT_CALIB }, history: [] };
+  erased('lab-b', 'lab-b-device');
 }

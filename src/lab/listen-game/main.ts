@@ -10,6 +10,8 @@ import { calibrationScreen } from './calibration';
 import { startSession, type SessionOpts, type SessionResult, type ViewMode } from './session';
 import { DIFF, store, type Difficulty } from './storage';
 import { h, sgn } from './ui/dom';
+import { initSync } from '../../sync';
+import { onRemote } from '../../sync/signal';
 
 const root = document.getElementById('app')!;
 let dispose: (() => void) | null = null;
@@ -88,7 +90,7 @@ function intro(alert?: { title: string; text: string }): void {
   const demoBtn = h('button', { class: 'lg-btn warn', type: 'button', onclick: () => run(true, 'play') }, 'Демо');
 
   const lat = store.latency();
-  root.replaceChildren(h('div', { class: 'lg-screen' },
+  root.replaceChildren(h('div', { class: 'lg-screen lg-intro' },
     h('div', { class: 'lg-head' }, h('h1', {}, 'Слухай · Гра'), h('span', { class: 'lg-badge' }, 'PoC · D')),
     h('p', { class: 'mut' }, 'Барабани падають по трьох смугах (або йдуть по нотному стану) — вдаряйте в момент удару. Мікрофон лише слухає: звук не записується і нікуди не надсилається. Без мікрофона: клавіші K S H або тап по смугах.'),
     sup && h('div', { class: 'lg-alert err', role: 'alert' }, h('b', {}, MIC_MESSAGES[sup.kind].title), MIC_MESSAGES[sup.kind].text),
@@ -109,7 +111,10 @@ function intro(alert?: { title: string; text: string }): void {
       h('button', { class: 'lg-btn', type: 'button', onclick: () => calib(false, intro) }, 'Калібрування'),
       h('button', { class: 'lg-btn', type: 'button', onclick: () => calib(true, intro) }, 'Калібрування (демо)')),
     h('p', { class: 'mut' }, lat === null ? 'Калібрування ще не проходили.' : `Затримка ${lat} мс · чутливість ${Math.round(store.sensitivity() * 100)}%`),
-    h('div', { class: 'lg-row' }, h('button', { class: 'lg-btn', type: 'button', onclick: () => { store.clearAll(); sel.bars = 4; sel.tempoPct = 100; sel.view = 'highway'; intro(); } }, 'Стерти дані')),
+    h('div', { class: 'lg-row' }, h('button', { class: 'lg-btn', type: 'button', onclick: () => {
+      if (!confirm('Стерти дані гри? Рекорди й налаштування буде стерто на всіх пристроях, що синхронізуються з базою, калібрування — на цьому.')) return;
+      store.clearAll(); sel.bars = 4; sel.tempoPct = 100; sel.view = 'highway'; intro();
+    } }, 'Стерти дані')),
   ));
   eff();
   refresh();
@@ -162,4 +167,10 @@ function summary(o: SessionOpts, r: SessionResult): void {
 }
 
 window.addEventListener('pagehide', () => { dispose?.(); });
+initSync();
+onRemote(() => {
+  if (!root.querySelector('.lg-intro')) return; // під час гри чи калібрування не перемальовуємо
+  sel.bars = store.loop(); sel.tempoPct = store.tempoPct(); sel.view = store.view();
+  intro();
+});
 intro();

@@ -22,6 +22,7 @@ import {
   addUserPreset, deleteUserPreset, duplicateUserPreset, getUserPresets, newUserId, renameUserPreset, resetUserCache, updateUserTracks,
 } from './userPresets';
 import { clampBpm } from './presets';
+import { onRemote } from '../sync/signal';
 
 export function mountStudio(root: HTMLElement): void {
   const st = loadStudio();
@@ -317,7 +318,7 @@ export function mountStudio(root: HTMLElement): void {
   });
 
   async function erase(): Promise<void> {
-    if (!(await confirmDialog('Стерти дані студії: власні пресети й налаштування?', 'Стерти', true))) return;
+    if (!(await confirmDialog('Стерти дані студії: власні пресети й налаштування? Їх буде стерто на всіх пристроях, що синхронізуються з базою.', 'Стерти', true))) return;
     halt();
     eraseStudio();
     resetUserCache();
@@ -326,6 +327,38 @@ export function mountStudio(root: HTMLElement): void {
     dirty = false;
     loadPreset(BUILTIN.find((p) => p.id === DEFAULT_PRESET) ?? BUILTIN[0]);
     say('Дані студії стерто.');
+  }
+
+  // ---------- Дані з бази чи іншої вкладки ----------
+  // Чернетку (сітку, BPM) не чіпаємо; під час відтворення пресет не перемикаємо.
+  function applyRemote(): void {
+    const remote = loadStudio();
+    const busy = dirty || engine.playing;
+    const mine = all().find((p) => p.id === cur.id);
+    const gone = isUser() && !mine;
+    const bpm = st.bpm;
+    Object.assign(st, remote);
+    if (!busy) {
+      const target = all().find((p) => p.id === remote.presetId) ?? mine ?? BUILTIN.find((p) => p.id === DEFAULT_PRESET) ?? BUILTIN[0];
+      if (target.id !== cur.id || JSON.stringify(target) !== JSON.stringify(cur)) {
+        loadPreset(target);
+        Object.assign(st, remote);
+        saveStudio({ ...st, presetId: cur.id });
+      }
+    } else {
+      st.bpm = bpm;
+      if (gone) {
+        cur = { ...cur, id: 'x:deleted' };
+        markDirty();
+        say('Цей пресет видалено на іншому пристрої. Щоб лишити його, оберіть «Зберегти як мій пресет…» у меню ⋯.');
+      } else if (mine) cur = { ...cur, name: mine.name };
+      paintInfo();
+    }
+    engine.setBpm(st.bpm);
+    transport.sync();
+    paintMix();
+    nav.render();
+    syncCode();
   }
 
   // ---------- Меню дій ----------
@@ -440,6 +473,7 @@ export function mountStudio(root: HTMLElement): void {
     else if (engine.playing && !raf) { grid.markStep(-1); raf = requestAnimationFrame(loop); }
   });
 
+  onRemote(applyRemote);
   gridIds = custom.map((c) => c.id).join(',');
   grid.rebuild();
   paintMix();

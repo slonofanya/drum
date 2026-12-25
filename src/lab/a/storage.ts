@@ -1,4 +1,5 @@
 // Лише числа: калібрування й підсумки сесій. Аудіо ніколи не зберігається.
+import { changed, erased } from '../../sync/signal';
 export interface Calib { offsetMs: number; noiseDb: number; sensitivity: number; floor: number; savedAt: number }
 export interface SessionRec { date: number; mode: string; bpm: string; hitPct: number; mean: number | null; std: number | null }
 const CK = 'drum:lab:a:calib:v1', SK = 'drum:lab:a:sessions:v1';
@@ -13,7 +14,7 @@ export function loadCalib(): Calib | null {
   } catch { /* пошкоджено — ігноруємо */ }
   return null;
 }
-export function saveCalib(c: Calib): void { try { localStorage.setItem(CK, JSON.stringify(c)); } catch { /* ignore */ } }
+export function saveCalib(c: Calib): void { try { localStorage.setItem(CK, JSON.stringify(c)); changed(); } catch { /* ignore */ } }
 
 export function loadSessions(): SessionRec[] {
   try {
@@ -23,6 +24,6 @@ export function loadSessions(): SessionRec[] {
   return [];
 }
 export function addSession(r: SessionRec): void {
-  try { localStorage.setItem(SK, JSON.stringify([...loadSessions(), r].slice(-20))); } catch { /* ignore */ }
+  try { localStorage.setItem(SK, JSON.stringify([...loadSessions(), r].slice(-20))); changed(); } catch { /* ignore */ }
 }
-export function clearSessions(): void { try { localStorage.removeItem(SK); } catch { /* ignore */ } }
+export function clearSessions(): void { try { localStorage.removeItem(SK); } catch { /* ignore */ } erased('lab-a'); }

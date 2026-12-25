@@ -1,4 +1,5 @@
 import type { Session } from './analysis';
+import { changed, erased } from '../../sync/signal';
 
 export interface Calib { v: 1; offsetMs: number; noiseDb: number | null; noiseFlux: number; sens: number; tolMs: number; calibrated: boolean }
 const K_SESS = 'drum:lab:c:sessions';
@@ -18,12 +19,12 @@ function read<T>(key: string): T | null {
   }
 }
 function write(key: string, v: unknown): boolean {
-  try { localStorage.setItem(key, JSON.stringify(v)); return true; } catch { storageOk = false; return false; }
+  try { localStorage.setItem(key, JSON.stringify(v)); changed(); return true; } catch { storageOk = false; return false; }
 }
 
 export function loadCalib(): Calib { return { ...defaultCalib(), ...(read<Partial<Calib>>(K_CAL) ?? {}) }; }
 export function saveCalib(c: Calib): void { write(K_CAL, c); }
-export function resetCalib(): void { try { localStorage.removeItem(K_CAL); } catch { /* ignore */ } }
+export function resetCalib(): void { try { localStorage.removeItem(K_CAL); } catch { /* ignore */ } erased('lab-c-device'); }
 
 export function loadSessions(): Session[] {
   const s = read<Session[]>(K_SESS);
@@ -33,4 +34,4 @@ export function addSession(s: Session): boolean {
   const all = loadSessions(); all.push(s);
   return write(K_SESS, all.slice(-MAX_SESSIONS));
 }
-export function clearSessions(): void { try { localStorage.removeItem(K_SESS); } catch { /* ignore */ } }
+export function clearSessions(): void { try { localStorage.removeItem(K_SESS); } catch { /* ignore */ } erased('lab-c'); }

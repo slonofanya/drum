@@ -1,4 +1,5 @@
 import { clampBpm, TRACKS, type TrackId } from './presets';
+import { changed, erased } from '../sync/signal';
 
 const KEY = 'drum:studio:v1';
 export const PRESETS_KEY = 'drum:studio:presets:v1';
@@ -31,7 +32,7 @@ export const read = (key: string): string | null => {
 export const write = (key: string, v: string): void => {
   mem.set(key, v);
   if (!ok) return;
-  try { localStorage.setItem(key, v); } catch { ok = false; }
+  try { localStorage.setItem(key, v); changed(); } catch { ok = false; }
 };
 export const isStorageOk = (): boolean => ok;
 
@@ -81,4 +82,5 @@ export const saveOpen = (s: Set<string>): void => write(UI_KEY, JSON.stringify({
 export function eraseStudio(): void {
   mem.clear();
   try { for (const k of [KEY, PRESETS_KEY, UI_KEY]) localStorage.removeItem(k); } catch { /* ігноруємо */ }
+  erased('studio');
 }
