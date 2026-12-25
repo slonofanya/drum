@@ -81,10 +81,6 @@ export function createGrid(hooks: GridHooks): Grid {
         l.title = bad ? `${nameOf(c.id)} — ${bad}` : nameOf(c.id);
       }
     }
-    for (const b of ctlBtns) {
-      const t = b.dataset.t as TrackId;
-      b.setAttribute('aria-pressed', String(b.classList.contains('solo') ? hooks.soloed(t) : hooks.muted(t)));
-    }
   };
   const markStep = (s: number): void => {
     if (s === shown) return;
