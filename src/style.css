@@ -80,6 +80,9 @@ button { font: inherit; color: inherit; touch-action: manipulation; }
 .st-blk { display: grid; gap: 4px; }
 .st-row { display: grid; grid-template-columns: var(--lab) repeat(8, minmax(0, 1fr)); gap: 4px; align-items: center; }
 .st-lab { font-size: .72rem; font-weight: 700; color: var(--c, var(--mut)); overflow: hidden; text-overflow: ellipsis; }
+.st-lab { display: grid; grid-template-columns: 40px 40px; gap: 0; align-items: center; justify-content: space-between; overflow: visible; }
+.st-labname { grid-column: 1 / -1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .62rem; line-height: 1.1; }
+.st-rowmute { width: 40px; min-width: 40px; height: 40px; min-height: 40px; padding: 0; border-radius: 8px; }
 .st-head .st-lab { color: var(--mut); }
 .st-step-lab { text-align: center; font: .72rem ui-monospace, Menlo, Consolas, monospace; color: var(--mut); }
 .st-step-lab.beat { color: var(--fg); font-weight: 700; }
