@@ -40,10 +40,13 @@ function swPrecache(): Plugin {
 export default defineConfig({
   base: BASE,
   plugins: [swPrecache()],
+  // API бази даних (server/); preview успадковує це налаштування.
+  server: { proxy: { '/drum/api': 'http://127.0.0.1:8789' } },
   build: {
     rollupOptions: {
       input: {
         main: fileURLToPath(new URL('./index.html', import.meta.url)),
+        links: fileURLToPath(new URL('./links/index.html', import.meta.url)),
         'lab-index': fileURLToPath(new URL('./lab/index.html', import.meta.url)),
         labPattern: fileURLToPath(new URL('./lab/pattern/index.html', import.meta.url)),
         'lab-a': fileURLToPath(new URL('./lab/a/index.html', import.meta.url)),
