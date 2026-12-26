@@ -7,8 +7,6 @@ import { Matcher, tendencyOf, type Summary } from './matcher';
 import { Metronome, MODE_LABEL, type Mode } from './metronome';
 import { addSession, clearSessions, loadCalib, loadSessions } from './storage';
 import { createSessionView, histogram, colorFor } from './view';
-import { initSync } from '../../sync';
-import { onRemote } from '../../sync/signal';
 
 const app = document.getElementById('app')!;
 const S = { mode: 'quarter' as Mode, bpm: 90, tol: 45, bars: 16, ramp: false, speaker: false, sigma: 18, bias: 0 };
@@ -16,7 +14,6 @@ let teardown: (() => void) | null = null;
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 const fmt = (v: number | null, d = 0) => (v === null ? '—' : (v > 0 ? '+' : '') + v.toFixed(d));
-const confirmErase = () => confirm('Стерти історію сесій? Її буде стерто на всіх пристроях, що синхронізуються з базою.');
 
 function showStart(notice?: string): void {
   teardown?.(); teardown = null;
@@ -61,7 +58,7 @@ function showStart(notice?: string): void {
   $('spk').onchange = (e) => { S.speaker = (e.target as HTMLInputElement).checked; };
   $('sig').oninput = (e) => { S.sigma = +(e.target as HTMLInputElement).value; $('sigv').textContent = String(S.sigma); };
   $('bias').oninput = (e) => { S.bias = +(e.target as HTMLInputElement).value; $('biasv').textContent = String(S.bias); };
-  $('clr').onclick = () => { if (confirmErase()) { clearSessions(); showStart(notice); } };
+  $('clr').onclick = () => { clearSessions(); showStart(notice); };
   $('go').onclick = () => void startSession(false);
   $('demo').onclick = () => void startSession(true);
   $('cal').onclick = () => void openCalibration(app, { demo: false, onClose: showStart });
@@ -140,9 +137,7 @@ function showSummary(s: Summary, bpm: string, demo: boolean, notice?: string): v
   <div class="actions"><button class="btn primary" id="again">Ще раз</button><button class="btn" id="home">На початок</button><button class="btn" id="clr">Стерти історію</button></div></main>`;
   (app.querySelector('#again') as HTMLElement).onclick = () => void startSession(demo);
   (app.querySelector('#home') as HTMLElement).onclick = () => showStart();
-  (app.querySelector('#clr') as HTMLElement).onclick = () => { if (confirmErase()) { clearSessions(); showStart('Історію стерто.'); } };
+  (app.querySelector('#clr') as HTMLElement).onclick = () => { clearSessions(); showStart('Історію стерто.'); };
 }
 
-initSync();
-onRemote(() => { if (app.querySelector('#go')) showStart(); }); // лише стартовий екран
 if (new URLSearchParams(location.search).get('demo') === '1') void startSession(true); else showStart();

@@ -6,8 +6,6 @@ import { insecure, micError } from './detector';
 import { reportView } from './report';
 import { startSession, type SessionCfg } from './session';
 import { addHistory, clearAll, getCalib, getHistory, setCalib } from './storage';
-import { initSync } from '../../sync';
-import { onRemote } from '../../sync/signal';
 
 const app = document.getElementById('app')!;
 const seedParam = Number(new URLSearchParams(location.search).get('seed'));
@@ -87,16 +85,10 @@ function setup(err = ''): void {
       h('button', { class: 'btn', disabled: n === 0, onclick: () => run(true) }, 'Демо-режим')),
     hist.length ? h('section', { class: 'card' }, h('h2', {}, 'Історія'),
       h('ul', { class: 'hist-list' }, ...hist.map((x) => h('li', {}, `${x.date.slice(0, 16).replace('T', ' ')} · ${x.presetId}/${x.track} · ${x.bpm} BPM · ${x.hitPct}% · ${x.meanMs >= 0 ? '+' : ''}${Math.round(x.meanMs)} мс · σ ${Math.round(x.sigmaMs)}`))),
-      h('button', { class: 'btn', onclick: eraseAll }, 'Стерти все')) : null,
+      h('button', { class: 'btn', onclick: () => { clearAll(); setup(); } }, 'Стерти все')) : null,
     h('p', { class: 'hint foot' }, 'Звук обробляється лише в браузері: не записується й нікуди не надсилається.'),
   );
 }
-
-const eraseAll = (): void => {
-  if (!confirm('Стерти все? Історію буде стерто на всіх пристроях, що синхронізуються з базою, калібрування — на цьому.')) return;
-  clearAll();
-  setup();
-};
 
 function calibrate(demo: boolean): void {
   const v = calibrationView(demo, () => setup());
@@ -114,7 +106,7 @@ function run(demo: boolean): void {
         date: new Date().toISOString(), presetId: cfg.preset.id, track: cfg.track, bpm: bpmNow, hitPct: r.summary.hitPct,
         meanMs: r.summary.meanMs, sigmaMs: r.summary.sigmaMs, g: r.summary.green, y: r.summary.yellow, r: r.summary.red, extra: r.summary.extra, flams: r.summary.flams,
       }),
-      clear: eraseAll,
+      clear: () => { clearAll(); setup(); },
       back: () => setup(),
     }));
   }, (e) => setup(micError(e)));
@@ -122,6 +114,4 @@ function run(demo: boolean): void {
   cleanup = s.stop;
 }
 
-initSync();
-onRemote(() => { if (app.querySelector('.row.sticky')) setup(); }); // лише екран налаштувань
 setup();

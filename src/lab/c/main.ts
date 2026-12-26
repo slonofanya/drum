@@ -6,8 +6,6 @@ import { MIC_ERRORS, MicError, openMic } from './mic';
 import { loadMeyda, Onset } from './onset';
 import { SimDrummer } from './sim';
 import { addSession, clearSessions, defaultCalib, loadCalib, loadSessions, resetCalib, saveCalib, storageOk } from './store';
-import { initSync } from '../../sync';
-import { onRemote } from '../../sync/signal';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const DEMO_BARS = 10;
@@ -208,7 +206,7 @@ function renderProgress(): void {
     : '<p class="out">Ще немає збережених сесій цього типу.</p>'}
   <div class="row"><button class="btn" id="wipe">Стерти історію</button></div>`;
   for (const b of $('prog').querySelectorAll<HTMLButtonElement>('[data-f]')) b.onclick = () => { progFilter = b.dataset.f as 'real' | 'demo'; renderProgress(); };
-  $('wipe').onclick = () => { if (confirm('Стерти всю історію сесій? Її буде стерто на всіх пристроях, що синхронізуються з базою.')) { clearSessions(); renderProgress(); } };
+  $('wipe').onclick = () => { if (confirm('Стерти всю історію сесій?')) { clearSessions(); renderProgress(); } };
 }
 
 // ---------- калібрування ----------
@@ -278,10 +276,4 @@ function init(): void {
   renderSummary();
   requestAnimationFrame(loop);
 }
-initSync();
-onRemote(() => {
-  if (running || calTaps) return;
-  calib = loadCalib(); syncCalUi(); applyOpts();
-  if (!$('prog').hidden) renderProgress();
-});
 init();

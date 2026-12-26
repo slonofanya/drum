@@ -3,7 +3,6 @@ import './style.css';
 import { CATALOG, GROUPS, isExternal, type CatalogItem } from '../catalog';
 import { h } from '../dom';
 import { registerSw } from '../sw-register';
-import { initSync, onStatus, type SyncStatus } from '../sync';
 
 const BASE = import.meta.env.BASE_URL;
 const url = (href: string): string => (isExternal(href) ? href : BASE + href);
@@ -21,23 +20,6 @@ function card(i: CatalogItem): HTMLElement {
     h('div', { class: 'actions' }, link(i.href, 'Відкрити', 'btn primary'), i.demo ? link(i.demo, 'Демо', 'btn') : null));
 }
 
-// Блок «Дані»: лічильники видно лише там, де доступний API.
-const data = h('section', { class: 'card', id: 'data', 'aria-live': 'polite' });
-const STATE = {
-  synced: 'Синхронізовано з базою.',
-  local: 'Локально: база тут недоступна, дані лишаються в цьому браузері.',
-  error: 'Помилка синхронізації: дані лишаються локально, спробуємо ще раз.',
-};
-function paintData(s: SyncStatus): void {
-  const rows = [h('h2', {}, 'Дані'), h('p', {}, STATE[s.state])];
-  if (s.state !== 'local' && s.at) {
-    rows.push(h('p', { class: 'mut small' }, `Остання синхронізація: ${new Date(s.at).toLocaleString('uk')}`),
-      h('p', {}, `Пресетів у базі: ${s.presets ?? 0} · сесій: ${s.sessions ?? 0}`));
-    if (s.hidden) rows.push(h('p', { class: 'mut small' }, `Понад ліміт браузера лишилися тільки в базі: ${s.hidden} пресетів.`));
-  }
-  data.replaceChildren(...rows);
-}
-
 document.getElementById('app')!.append(
   h('a', { class: 'back', href: BASE }, '← Studio'),
   h('h1', {}, 'Усі посилання'),
@@ -47,8 +29,5 @@ document.getElementById('app')!.append(
   ...GROUPS.map((g) => h('section', { id: g.id, 'aria-labelledby': `${g.id}-h` },
     h('h2', { id: `${g.id}-h` }, g.label),
     h('div', { class: 'cards' }, ...CATALOG.filter((i) => i.group === g.id).map(card)))),
-  data,
 );
-initSync();
-onStatus(paintData);
 registerSw();

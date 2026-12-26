@@ -1,5 +1,3 @@
-import { changed, erased } from '../../sync/signal';
-
 /** Налаштування сторінки: лише ключі drum.lab.listen.*; з пам'ятевим фолбеком. */
 const P = 'drum.lab.listen.';
 const mem = new Map<string, string>();
@@ -13,7 +11,7 @@ function get(k: string): string | null {
 function set(k: string, v: string): void {
   mem.set(k, v);
   if (!ok) return;
-  try { localStorage.setItem(P + k, v); changed(); } catch { ok = false; }
+  try { localStorage.setItem(P + k, v); } catch { ok = false; }
 }
 const num = (k: string, d: number, lo: number, hi: number): number => {
   const n = Number(get(k));
@@ -58,7 +56,6 @@ export const store = {
   setBest: (preset: string, d: Difficulty, s: number): void => set(`best.${preset}.${d}`, String(Math.round(s))),
   clearAll: (): void => {
     mem.clear();
-    erased('lab-d', 'lab-d-device');
     if (!ok) return;
     try {
       for (const k of Object.keys(localStorage)) if (k.startsWith(P)) localStorage.removeItem(k);
