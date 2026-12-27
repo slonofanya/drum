@@ -5,6 +5,8 @@ import { STEP_LABELS, TRACKS, TRACK_LABEL, type TrackId, type Tracks } from './p
 export const TRACK_SHORT: Record<TrackId, string> = { ride: 'Ride', hat: 'Hat', snare: 'Snare', ghost: 'Ghost', kick: 'Kick' };
 export const ROW_COLOR: Record<TrackId, string> = { ride: '#38bdf8', hat: '#10b981', snare: '#ec4899', ghost: '#f472b6', kick: '#f59e0b' };
 const LONG_MS = 350;
+const DRAG_PX = 8; // поріг, після якого дотик вважається рухом, а не тапом
+const SCROLL_GUARD_MS = 100;
 const LEVEL_NAME = ['вимкнено', 'звичайний', 'акцент', 'тихий'];
 const NEXT_LEVEL = [2, 2, 3, 1]; // довге натискання: 0/1 → акцент → тихий → звичайний
 
@@ -137,11 +139,18 @@ export function createGrid(hooks: GridHooks): Grid {
   }
 
   // ---------- Жести: drag-paint + довге натискання ----------
+  // Миша малює одразу. Дотик і перо чекають: тап, горизонтальне малювання чи довге натискання;
+  // вертикальний рух лишається браузеру для прокрутки й нічого не змінює.
   let pid = -1;
   let mode = 1;
   let last = '';
   let timer = 0;
-  let longDone = false;
+  let phase: 'pending' | 'paint' | 'done' = 'done';
+  let origin: HTMLButtonElement | null = null;
+  let startX = 0;
+  let startY = 0;
+  let downAt = 0;
+  let scrolledAt = -Infinity;
   const cellAt = (x: number, y: number): HTMLButtonElement | null => {
     const e = document.elementFromPoint(x, y);
     return e ? (e.closest('.st-cell') as HTMLButtonElement | null) : null;
@@ -154,35 +163,62 @@ export function createGrid(hooks: GridHooks): Grid {
     paintCell(t, i);
     return true;
   };
-  const endGesture = (): void => { window.clearTimeout(timer); pid = -1; last = ''; };
+  /** Палець, що зупиняє інерційну прокрутку або прокручує, не має редагувати ноти. */
+  const scrolling = (): boolean => scrolledAt > downAt - SCROLL_GUARD_MS;
+  const endGesture = (): void => { window.clearTimeout(timer); pid = -1; last = ''; phase = 'done'; origin = null; };
+  /** Починає редагування з клітинки: знімок для undo й перемикання. */
+  const startPaint = (c: HTMLButtonElement): void => {
+    const t = c.dataset.t!;
+    const i = Number(c.dataset.i);
+    active = [ids.indexOf(t), i];
+    last = `${t}|${i}`;
+    phase = 'paint';
+    hooks.begin();
+    mode = levelOf(t, i) ? 0 : 1;
+    paintTo(c, mode);
+    vibrate(10);
+    try { el.setPointerCapture(pid); } catch { /* ігноруємо */ }
+  };
+  const longPress = (c: HTMLButtonElement): void => {
+    if (phase === 'pending') {
+      if (scrolling()) return;
+      hooks.begin();
+      active = [ids.indexOf(c.dataset.t!), Number(c.dataset.i)];
+    }
+    phase = 'done';
+    const t = c.dataset.t!;
+    const i = Number(c.dataset.i);
+    hooks.set(t, i, NEXT_LEVEL[levelOf(t, i)]);
+    paintCell(t, i);
+    vibrate(20);
+  };
 
+  document.addEventListener('scroll', (e) => { if ((e.target as Node).contains(el)) scrolledAt = performance.now(); }, { capture: true, passive: true });
   el.addEventListener('pointerdown', (e) => {
     if (pid !== -1 || (e.pointerType === 'mouse' && e.button !== 0)) return;
     const c = (e.target as HTMLElement).closest<HTMLButtonElement>('.st-cell');
     if (!c) return;
     pid = e.pointerId;
-    longDone = false;
-    last = c.dataset.t! + '|' + c.dataset.i!;
-    const t = c.dataset.t!;
-    const i = Number(c.dataset.i);
-    active = [ids.indexOf(t), i];
-    hooks.begin();
-    mode = levelOf(t, i) ? 0 : 1;
-    paintTo(c, mode);
-    vibrate(10);
-    try { el.setPointerCapture(e.pointerId); } catch { /* ігноруємо */ }
+    origin = c;
+    startX = e.clientX;
+    startY = e.clientY;
+    downAt = performance.now();
+    phase = 'pending';
+    if (e.pointerType === 'mouse') startPaint(c);
     window.clearTimeout(timer);
-    if (!isOur(t)) return; // кастомні: лише увімк/вимк
-    timer = window.setTimeout(() => {
-      longDone = true;
-      const lvl = NEXT_LEVEL[levelOf(t, i)];
-      hooks.set(t, i, lvl);
-      paintCell(t, i);
-      vibrate(20);
-    }, LONG_MS);
+    if (!isOur(c.dataset.t!)) return; // кастомні: лише увімк/вимк
+    timer = window.setTimeout(() => longPress(c), LONG_MS);
   });
   el.addEventListener('pointermove', (e) => {
-    if (e.pointerId !== pid || longDone) return;
+    if (e.pointerId !== pid || phase === 'done') return;
+    if (phase === 'pending') {
+      const dx = Math.abs(e.clientX - startX);
+      const dy = Math.abs(e.clientY - startY);
+      if (Math.max(dx, dy) < DRAG_PX) return;
+      window.clearTimeout(timer);
+      if (dx <= dy) { phase = 'done'; return; }
+      startPaint(origin!);
+    }
     const c = cellAt(e.clientX, e.clientY);
     if (!c) return;
     const key = c.dataset.t! + '|' + c.dataset.i!;
@@ -191,9 +227,12 @@ export function createGrid(hooks: GridHooks): Grid {
     window.clearTimeout(timer); // перетягування скасовує довге натискання
     if (paintTo(c, mode)) vibrate(5);
   });
-  const up = (e: PointerEvent) => { if (e.pointerId === pid) endGesture(); };
-  el.addEventListener('pointerup', up);
-  el.addEventListener('pointercancel', up);
+  el.addEventListener('pointerup', (e) => {
+    if (e.pointerId !== pid) return;
+    if (phase === 'pending' && !scrolling()) startPaint(origin!); // тап
+    endGesture();
+  });
+  el.addEventListener('pointercancel', (e) => { if (e.pointerId === pid) endGesture(); });
   el.addEventListener('contextmenu', (e) => e.preventDefault());
 
   // ---------- Клавіатура ----------

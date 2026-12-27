@@ -76,7 +76,7 @@ button { font: inherit; color: inherit; touch-action: manipulation; }
 
 /* ---------- Сітка ---------- */
 .st-gridwrap { max-width: 64rem; width: 100%; margin: 0 auto; }
-.st-grid { contain: layout; display: flex; flex-direction: column; gap: .7rem; touch-action: none; overscroll-behavior: contain; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.st-grid { contain: layout; display: flex; flex-direction: column; gap: .7rem; touch-action: pan-y pinch-zoom; overscroll-behavior: contain; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .st-blk { display: grid; gap: 4px; }
 .st-row { display: grid; grid-template-columns: var(--lab) repeat(8, minmax(0, 1fr)); gap: 4px; align-items: center; }
 .st-lab { font-size: .72rem; font-weight: 700; color: var(--c, var(--mut)); overflow: hidden; text-overflow: ellipsis; }
@@ -87,7 +87,7 @@ button { font: inherit; color: inherit; touch-action: manipulation; }
 .st-step-lab { text-align: center; font: .72rem ui-monospace, Menlo, Consolas, monospace; color: var(--mut); }
 .st-step-lab.beat { color: var(--fg); font-weight: 700; }
 .st-step-lab.now { color: var(--cy); }
-.st-cell { height: 44px; min-width: 0; padding: 0; border-radius: 8px; border: 1px solid var(--line); background: var(--card); display: grid; place-items: center; cursor: pointer; touch-action: none; }
+.st-cell { height: 44px; min-width: 0; padding: 0; border-radius: 8px; border: 1px solid var(--line); background: var(--card); display: grid; place-items: center; cursor: pointer; touch-action: pan-y pinch-zoom; }
 .st-cell.beat { border-color: var(--ui-line); }
 .st-cell .dot { width: 0; height: 0; border-radius: 6px; transition: width .06s, height .06s; background: var(--c); }
 .st-row { --c: var(--cy); }
