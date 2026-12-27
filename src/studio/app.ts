@@ -359,9 +359,7 @@ export function mountStudio(root: HTMLElement): void {
   // ---------- Збірка ----------
   // ---------- Код Strudel ----------
   const panel = createCodePanel({ apply: applyCode });
-  const deskCode = h('div', { class: 'st-deskcode' });
-  const sheetCode = h('div', { class: 'st-sheet' });
-  panel.place(deskCode, sheetCode);
+  const codeBox = h('div', { class: 'st-codebox' }, panel.el);
   let syncQueued = false;
   function syncCode(): void {
     if (syncQueued) return;
@@ -417,8 +415,7 @@ export function mountStudio(root: HTMLElement): void {
     h('a', { href: import.meta.env.BASE_URL + 'links/' }, 'Усі посилання'), '.');
 
   const main = h('div', { class: 'st-col' }, topbar,
-    h('main', { class: 'st-scroll', id: 'top' }, hint, h('div', { class: 'st-gridwrap' }, grid.el), addRow, tools, deskCode, msg, fileIn, foot),
-    sheetCode,
+    h('main', { class: 'st-scroll', id: 'top' }, hint, h('div', { class: 'st-gridwrap' }, grid.el), addRow, tools, codeBox, msg, fileIn, foot),
     transport.el);
   const drawer = createDrawer(side, overlay, burger, [main]);
   root.append(side, overlay, main);

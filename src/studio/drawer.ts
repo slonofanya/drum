@@ -1,4 +1,4 @@
-const MQ = '(max-width: 899px)';
+const MQ = '(max-width: 899px), (max-height: 520px) and (pointer: coarse)';
 const FOCUSABLE = 'button:not([disabled]), input, [href], select, textarea, [tabindex]:not([tabindex="-1"])';
 
 export interface Drawer { open: () => void; close: () => void; isOpen: () => boolean }
