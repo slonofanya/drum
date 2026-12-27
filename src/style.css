@@ -191,6 +191,7 @@ dialog.dlg::backdrop { background: rgba(0, 0, 0, .65); }
   .st-scroll > .st-addrow { order: 4; }
   .st-scroll > .st-codebox { order: 5; }
   .st-scroll > .st-foot { order: 6; }
+  .st-tools .st-tool:last-child { grid-column: 1 / -1; }
   .st-grid { gap: 4px; }
   .st-blk { gap: 2px; align-content: start; }
   .st-row { column-gap: 3px; }
