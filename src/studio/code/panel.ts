@@ -10,14 +10,12 @@ export interface CodePanel {
   setCode: (text: string) => void;
   /** Розгортає панель (пряме посилання ?open=code). */
   expand: () => void;
-  /** Розміщує панель: під сіткою (десктоп) або шторкою над транспортом (≤600px). */
-  place: (desktop: HTMLElement, sheet: HTMLElement) => void;
 }
 
 const DEBOUNCE = 600;
 
 export function createCodePanel(hooks: { apply: (text: string) => ApplyOutcome }): CodePanel {
-  const mq = window.matchMedia('(max-width: 600px)');
+  const mq = window.matchMedia('(max-width: 600px), (max-height: 520px) and (pointer: coarse)');
   let open = !mq.matches;
   let ed: Editor | null = null;
   let loading = false;
@@ -83,10 +81,7 @@ export function createCodePanel(hooks: { apply: (text: string) => ApplyOutcome }
   toggle.addEventListener('click', () => { open = !open; paintOpen(); });
   apply.addEventListener('click', run);
 
-  let desk: HTMLElement | null = null;
-  let sheet: HTMLElement | null = null;
-  const put = (): void => { (mq.matches ? sheet : desk)?.append(el); el.classList.toggle('sheet', mq.matches); };
-  mq.addEventListener('change', () => { open = !mq.matches; paintOpen(); put(); });
+  mq.addEventListener('change', () => { open = !mq.matches; paintOpen(); });
 
   paintOpen();
   return {
@@ -99,6 +94,5 @@ export function createCodePanel(hooks: { apply: (text: string) => ApplyOutcome }
       ed.setValue(text);
       show({ ok: true });
     },
-    place: (d, s) => { desk = d; sheet = s; put(); },
   };
 }
