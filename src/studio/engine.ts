@@ -21,7 +21,6 @@ export const LEVEL_VEL = [0, 1, 1.3, 0.35];
 
 /** Чи грає доріжка за правилами mute/solo/ghost (solo перемагає mute). */
 export function audible(t: TrackId, mix: Mix): boolean {
-  if (t === 'ghost' && !mix.ghostOn) return false;
   return anySolo(mix) ? mix.solo[t] : !mix.mute[t];
 }
 
