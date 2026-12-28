@@ -14,7 +14,13 @@ export interface CodePanel {
 
 const DEBOUNCE = 600;
 
-export function createCodePanel(hooks: { apply: (text: string) => ApplyOutcome }): CodePanel {
+export function createCodePanel(hooks: {
+  apply: (text: string) => ApplyOutcome;
+  /** Кнопки історії поряд із «Застосувати». */
+  history: HTMLElement[];
+  /** Стан голосового рушія та повтор завантаження. */
+  voice: HTMLElement[];
+}): CodePanel {
   const mq = window.matchMedia('(max-width: 600px), (max-height: 520px) and (pointer: coarse)');
   let open = !mq.matches;
   let ed: Editor | null = null;
@@ -29,7 +35,8 @@ export function createCodePanel(hooks: { apply: (text: string) => ApplyOutcome }
   const msg = h('p', { class: 'st-code-msg', 'aria-live': 'polite' });
   const apply = h('button', { type: 'button', class: 'st-btn primary st-code-apply' }, 'Застосувати');
   const body = h('div', { class: 'st-code-body', id: 'st-code-body' }, host, msg,
-    h('div', { class: 'st-code-actions' }, apply, h('span', { class: 'st-code-keys' }, 'Ctrl/⌘ + Enter · авто через 0,6 с')));
+    h('div', { class: 'st-code-actions' }, apply, ...hooks.history,
+      h('span', { class: 'st-code-keys' }, 'Ctrl/⌘ + Enter · авто через 0,6 с'), ...hooks.voice));
   const el = h('section', { class: 'st-code', 'aria-label': 'Редактор коду Strudel' }, toggle, body);
 
   const show = (o: ApplyOutcome | null): void => {
@@ -91,6 +98,7 @@ export function createCodePanel(hooks: { apply: (text: string) => ApplyOutcome }
       code = text;
       if (!ed) return;
       if (ed.hasFocus()) return;
+      window.clearTimeout(timer); // відкладене застосування старого тексту вже неактуальне
       ed.setValue(text);
       show({ ok: true });
     },

@@ -2,8 +2,8 @@ import { createWakeLock } from './wakelock';
 import { announce, h } from '../dom';
 import { confirmDialog, nameDialog } from './dialogs';
 import { createDrawer } from './drawer';
-import { cloneSnap, History, randomize, shift, type Snap } from './edit';
-import { clampGain, cloneCustom, MAX_CUSTOM, nextId, SOUND_RE, type CustomTrack } from './code/custom';
+import { cloneSnap, History, type Snap } from './edit';
+import { cloneCustom, type CustomTrack } from './code/custom';
 import { parse } from './code/parse';
 import { createCodePanel, type ApplyOutcome } from './code/panel';
 import { serialize } from './code/serialize';
@@ -13,7 +13,7 @@ import { applyImport, download, exportFileName, exportJson, parseImport } from '
 import { createGrid, vibrate } from './grid';
 import { createNavigator } from './navigator';
 import {
-  BUILTIN, IMPORT_CATEGORY, LEVEL_LABEL, TRACKS, USER_CATEGORY, cloneTracks, emptyTracks, flatOrder,
+  BUILTIN, IMPORT_CATEGORY, LEVEL_LABEL, TRACKS, USER_CATEGORY, cloneTracks, flatOrder,
   type Preset, type TrackId, type Tracks,
 } from './presets';
 import { clampSwing, defaults, eraseStudio, isStorageOk, loadStudio, saveStudio, DEFAULT_PRESET } from './store';
@@ -34,7 +34,6 @@ export function mountStudio(root: HTMLElement): void {
   let custom: CustomTrack[] = cloneCustom(cur.custom ?? []);
   const snap = (): Snap => ({ tracks, custom });
   let dirty = false;
-  let clip: Tracks | null = null;
   const hist = new History(50);
   const isUser = () => cur.id.startsWith('u:');
 
@@ -49,7 +48,6 @@ export function mountStudio(root: HTMLElement): void {
   const isOurId = (id: string): id is TrackId => (TRACKS as readonly string[]).includes(id);
   const silent = (id: string): boolean => {
     if (!isOurId(id)) return anySolo(st) ? !st.customSolo[id] : !!st.customMute[id];
-    if (id === 'ghost' && !st.ghostOn) return true;
     return anySolo(st) ? !st.solo[id] : st.mute[id];
   };
   const grid = createGrid({
@@ -140,31 +138,18 @@ export function mountStudio(root: HTMLElement): void {
     nav.el);
   const overlay = h('div', { class: 'st-overlay' });
 
-  // ---------- Інструменти патерну ----------
-  const tb = (label: string, aria: string, fn: () => void) => h('button', { type: 'button', class: 'st-btn st-tool', 'aria-label': aria, onclick: fn }, label);
-  const undoBtn = tb('↶', 'Скасувати', () => undo());
-  const redoBtn = tb('↷', 'Повторити', () => redo());
-  const copyBtn = tb('Копія', 'Копіювати патерн', () => { clip = cloneTracks(tracks); pasteBtn.disabled = false; say('Патерн скопійовано.'); });
-  const pasteBtn = tb('Вставити', 'Вставити патерн', () => { if (clip) edit(cloneTracks(clip), 'Патерн вставлено.'); });
-  pasteBtn.disabled = true;
-  const ghostBtn = h('button', { type: 'button', class: 'st-btn st-tool', onclick: () => { st.ghostOn = !st.ghostOn; paintMix(); save(); } });
-  const tools = h('div', { class: 'st-tools', role: 'group', 'aria-label': 'Інструменти патерну' },
-    undoBtn, redoBtn, copyBtn, pasteBtn,
-    tb('◀', 'Зсунути вліво', () => edit(shift(tracks, -1), 'Зсув вліво.', custom.map((c) => shiftC(c, -1)))),
-    tb('▶', 'Зсунути вправо', () => edit(shift(tracks, 1), 'Зсув вправо.', custom.map((c) => shiftC(c, 1)))),
-    tb('🎲', 'Рандомізувати', () => edit(randomize(), 'Випадковий патерн.')),
-    tb('Очистити', 'Очистити сітку', () => void confirmDialog('Очистити всю сітку? Це можна скасувати кнопкою «Скасувати».', 'Очистити', true).then((ok) => { if (ok) edit(emptyTracks(), 'Сітку очищено.', custom.map((c) => ({ ...c, steps: Array(16).fill(0) }))); })),
-    ghostBtn);
-
-  const shiftC = (c: CustomTrack, d: number): CustomTrack => ({ ...c, steps: c.steps.map((_, i) => c.steps[(i - d + 64) % 16]) });
-  function edit(t: Tracks, text: string, c: CustomTrack[] = custom): void {
-    hist.push(snap());
-    tracks = t;
-    custom = c;
-    afterModelChange();
-    vibrate(10);
-    say(text);
-  }
+  // ---------- Історія ----------
+  /** Safari/iOS не переносить фокус на кнопку, а setCode не чіпає редактор у фокусі: знімаємо фокус самі. */
+  const historyBtn = (label: string, aria: string, fn: () => void) => h('button', {
+    type: 'button', class: 'st-btn icon', 'aria-label': aria,
+    onclick: () => {
+      const a = document.activeElement;
+      if (a instanceof HTMLElement && a.closest('.cm-editor')) a.blur();
+      fn();
+    },
+  }, label);
+  const undoBtn = historyBtn('↶', 'Скасувати', () => undo());
+  const redoBtn = historyBtn('↷', 'Повторити', () => redo());
   function restore(x: Snap | null): void { if (!x) return; tracks = x.tracks; custom = x.custom; afterModelChange(); }
   function undo(): void { restore(hist.undo(cloneSnap(snap()))); }
   function redo(): void { restore(hist.redo(cloneSnap(snap()))); }
@@ -186,12 +171,8 @@ export function mountStudio(root: HTMLElement): void {
     engine.syncCustom();
   }
 
-  // ---------- Гост-ноти та перемальовка ----------
-  function paintMix(): void {
-    ghostBtn.textContent = `Гост-ноти: ${st.ghostOn ? 'УВІМК' : 'ВИМК'}`;
-    ghostBtn.setAttribute('aria-pressed', String(st.ghostOn));
-    grid.paintAll();
-  }
+  // ---------- Перемальовка ----------
+  function paintMix(): void { grid.paintAll(); }
 
   // ---------- Пресет ----------
   function paintInfo(): void {
@@ -356,9 +337,10 @@ export function mountStudio(root: HTMLElement): void {
     e.preventDefault();
   });
 
-  // ---------- Збірка ----------
   // ---------- Код Strudel ----------
-  const panel = createCodePanel({ apply: applyCode });
+  const voiceMsg = h('span', { class: 'st-voicemsg', role: 'status' });
+  const retryBtn = h('button', { type: 'button', class: 'st-btn small', hidden: true, 'aria-label': 'Повторити завантаження семплів', onclick: () => voice.retry() }, 'Повторити');
+  const panel = createCodePanel({ apply: applyCode, history: [undoBtn, redoBtn], voice: [voiceMsg, retryBtn] });
   const codeBox = h('div', { class: 'st-codebox' }, panel.el);
   let syncQueued = false;
   function syncCode(): void {
@@ -382,23 +364,7 @@ export function mountStudio(root: HTMLElement): void {
     return { ok: true, hints: r.hints };
   }
 
-  // ---------- Strudel-треки: додавання, стан рушія ----------
-  const addBtn = h('button', { type: 'button', class: 'st-btn st-add', onclick: () => void addCustom() }, '＋ Strudel-трек');
-  const voiceMsg = h('span', { class: 'st-voicemsg', role: 'status' });
-  const retryBtn = h('button', { type: 'button', class: 'st-btn small', hidden: true, onclick: () => voice.retry() }, 'Повторити');
-  const importBtn = h('button', { type: 'button', class: 'st-btn st-add', onclick: (e) => void openImport(e.currentTarget as HTMLElement) }, '♫ Імпорт з треку');
-  const addRow = h('div', { class: 'st-addrow' }, addBtn, importBtn, voiceMsg, retryBtn);
-  async function addCustom(): Promise<void> {
-    if (custom.length >= MAX_CUSTOM) { say(`Максимум ${MAX_CUSTOM} кастомних треків.`); return; }
-    const raw = await nameDialog('Звук Strudel (наприклад cp, rim, sawtooth, cp:2)', 'cp', 'Додати');
-    if (!raw) return;
-    const m = /^([a-z][a-z0-9_]{0,23})(?::(\d{1,3}))?$/.exec(raw.toLowerCase());
-    if (!m || !SOUND_RE.test(m[1])) { say('Недопустима назва звуку: a-z, 0-9, _, з літери.'); return; }
-    hist.push(snap());
-    custom = [...custom, { id: nextId(custom.map((c) => c.id)), sound: m[1], ...(m[2] && Number(m[2]) ? { variant: Number(m[2]) } : {}), gain: clampGain(1), steps: Array(16).fill(0) }];
-    afterModelChange();
-    say(`Додано трек ${raw}. Торкніться клітинок, щоб задати ритм.`);
-  }
+  // ---------- Стан рушія ----------
   function paintVoice(): void {
     grid.paintAll();
     const sample = custom.find((c) => voice.problem(c.sound));
@@ -409,13 +375,14 @@ export function mountStudio(root: HTMLElement): void {
   }
   voice.onChange(paintVoice);
   window.addEventListener('online', () => voice.retry());
+  // ---------- Збірка ----------
   const foot = h('footer', { class: 'st-foot' },
     'Вихідний код — AGPL-3.0-or-later: ', h('a', { href: 'https://github.com/slonofanya/drum', target: '_blank', rel: 'noopener' }, 'github.com/slonofanya/drum'),
     '. Звуки й редактор: ', h('a', { href: 'https://strudel.cc', target: '_blank', rel: 'noopener' }, 'Strudel'), ' (AGPL). Семпли Strudel завантажуються з мережі лише за потреби. ',
     h('a', { href: import.meta.env.BASE_URL + 'links/' }, 'Усі посилання'), '.');
 
   const main = h('div', { class: 'st-col' }, topbar,
-    h('main', { class: 'st-scroll', id: 'top' }, hint, h('div', { class: 'st-gridwrap' }, grid.el), addRow, tools, codeBox, msg, fileIn, foot),
+    h('main', { class: 'st-scroll', id: 'top' }, hint, h('div', { class: 'st-gridwrap' }, grid.el), codeBox, msg, fileIn, foot),
     transport.el);
   const drawer = createDrawer(side, overlay, burger, [main]);
   root.append(side, overlay, main);

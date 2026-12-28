@@ -108,10 +108,6 @@ button { font: inherit; color: inherit; touch-action: manipulation; }
 .st-gm.mute[aria-pressed='true'] { color: var(--err); border-color: var(--err); }
 .st-gm.solo[aria-pressed='true'] { color: #04222a; background: var(--cy); border-color: var(--cy); }
 
-/* ---------- Інструменти ---------- */
-.st-tools { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .4rem; max-width: 64rem; width: 100%; margin: 0 auto; }
-.st-tools .st-btn { min-width: 0; padding-inline: .2rem; font-size: .85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-
 /* ---------- Транспорт ---------- */
 .st-transport { flex: none; background: var(--panel); border-top: 1px solid var(--line); padding: .5rem calc(var(--pad) + var(--sar)) calc(.4rem + var(--sab)) calc(var(--pad) + var(--sal)); }
 .st-tr-row { display: flex; align-items: center; gap: .5rem; justify-content: center; flex-wrap: nowrap; }
@@ -137,8 +133,9 @@ dialog.dlg::backdrop { background: rgba(0, 0, 0, .65); }
 
 /* ---------- Кастомні Strudel-треки ---------- */
 .st-sep { grid-column: 1 / -1; font-size: .66rem; letter-spacing: .08em; text-transform: uppercase; color: #a78bfa; border-top: 1px solid #a78bfa66; padding-top: 2px; min-height: 1.1rem; }
-.st-addrow { max-width: 64rem; width: 100%; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
-.st-voicemsg { color: var(--mut); font-size: .8rem; flex: 1; min-width: 0; }
+.st-voicemsg { color: var(--mut); font-size: .8rem; flex: 1 0 100%; min-width: 0; overflow-wrap: anywhere; }
+/* Порожнє не займає місця, але лишається live-регіоном. */
+.st-voicemsg:empty { position: absolute; }
 
 /* ---------- Код Strudel ---------- */
 .st-codebox { max-width: 64rem; width: 100%; margin: 0 auto; }
@@ -175,7 +172,6 @@ dialog.dlg::backdrop { background: rgba(0, 0, 0, .65); }
   .st-blk[data-b='1'] .st-row { grid-template-columns: repeat(8, minmax(0, 1fr)); }
   .st-blk[data-b='1'] .st-lab { display: none; }
   .st-blk[data-b='1'] { margin-left: .4rem; }
-  .st-tools { grid-template-columns: repeat(9, auto); }
   :root { --lab: 9rem; }
   .st-lab { min-height: 40px; align-items: center; }
   .st-lab .st-name { position: static; font-size: .72rem; line-height: normal; margin-left: .2rem; }
@@ -185,13 +181,10 @@ dialog.dlg::backdrop { background: rgba(0, 0, 0, .65); }
   :root { --lab: 64px; --cell: 44px; }
   .st-top { gap: .3rem; padding: calc(4px + var(--sat)) calc(8px + var(--sar)) 4px calc(8px + var(--sal)); }
   .st-scroll { padding: 4px calc(8px + var(--sar)) 8px calc(8px + var(--sal)); }
-  .st-scroll > .st-tools { order: 1; }
   .st-scroll > .st-msg { order: 2; }
   .st-scroll > .st-hint { order: 3; }
-  .st-scroll > .st-addrow { order: 4; }
   .st-scroll > .st-codebox { order: 5; }
   .st-scroll > .st-foot { order: 6; }
-  .st-tools .st-tool:last-child { grid-column: 1 / -1; }
   .st-grid { gap: 4px; }
   .st-blk { gap: 2px; align-content: start; }
   .st-row { column-gap: 3px; }
@@ -222,8 +215,6 @@ dialog.dlg::backdrop { background: rgba(0, 0, 0, .65); }
   .st-lab { align-items: center; }
   .st-lab .st-name { position: static; order: -1; flex: 1; font-size: .65rem; text-align: left; }
   .st-gm { width: 28px; height: 32px; }
-  .st-tools { display: flex; flex-wrap: wrap; }
-  .st-tools .st-btn { flex: 1 0 auto; padding-inline: .6rem; }
   .st-transport { padding-block: 4px calc(4px + var(--sab)); }
   .st-play { height: 46px; }
 }
